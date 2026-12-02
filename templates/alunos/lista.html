@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block titulo %}Alunos{% endblock %}
+
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Alunos</h1>
+    {% if usuario %}
+    <a class="btn btn-success" href="{{ url_for('alunos.cadastrar') }}">Novo aluno</a>
+    {% endif %}
+</div>
+<div class="table-responsive">
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Nome</th>
+            {# RGA e CPF só para quem está logado #}
+            {% if usuario %}<th>RGA</th><th>CPF</th>{% endif %}
+            <th>Projetos</th><th>Bolsista</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for a in alunos %}
+        <tr>
+            <td>{{ a.nome }}</td>
+            {% if usuario %}<td>{{ a.rga }}</td><td>{{ a.cpf }}</td>{% endif %}
+            <td>
+                {% for p in a.projetos %}
+                <div><a href="{{ url_for('projetos.detalhar', numero=p.numero_processo) }}">{{ p.titulo }}</a></div>
+                {% else %}Nenhum{% endfor %}
+            </td>
+            <td>{{ a.bolsista | sim_nao }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9">Nenhum registro encontrado.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

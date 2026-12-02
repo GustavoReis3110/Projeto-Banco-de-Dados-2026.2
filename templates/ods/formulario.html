@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "parciais/campos.html" as campos with context %}
+
+{% block titulo %}Novo ODS{% endblock %}
+
+{% block conteudo %}
+<h1>Novo ODS</h1>
+<p class="text-muted">Campos com * são obrigatórios.</p>
+<form method="post" class="row g-3">
+    {{ campos.texto("id", "Número (1 a 17)", 2, largura="col-md-3") }}
+    {{ campos.texto("descricao", "Descrição", 200, largura="col-md-9") }}
+    {{ campos.botoes(url_for("ods.listar")) }}
+</form>
+{% endblock %}

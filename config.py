@@ -15,6 +15,8 @@ load_dotenv(PASTA_PROJETO / ".env")
 class Config:
     # Servidor Flask
     SECRET_KEY = os.getenv("SECRET_KEY")
+    # O cookie de login não é enviado em formulários vindos de outros sites.
+    SESSION_COOKIE_SAMESITE = "Lax"
     HOST = os.getenv("FLASK_HOST", "127.0.0.1")
     PORTA = int(os.getenv("FLASK_PORT", "5000"))
     DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"

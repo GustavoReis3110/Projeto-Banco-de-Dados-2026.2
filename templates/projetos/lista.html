@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block titulo %}Projetos{% endblock %}
+
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Projetos</h1>
+    {% if usuario %}
+    <a class="btn btn-success" href="{{ url_for('projetos.cadastrar') }}">Novo projeto</a>
+    {% endif %}
+</div>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input class="form-control" type="search" name="busca" aria-label="Buscar por título"
+               placeholder="Buscar por título" value="{{ filtros.busca or '' }}">
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" name="situacao" aria-label="Situação">
+            <option value="">Todas as situações</option>
+            {% for s in situacoes %}
+            <option {% if filtros.situacao == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" name="unidade" aria-label="Unidade acadêmica">
+            <option value="">Todas as unidades</option>
+            {% for sigla, texto in unidades %}
+            <option value="{{ sigla }}" {% if filtros.unidade == sigla %}selected{% endif %}>{{ texto }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-success" type="submit">Filtrar</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('projetos.listar') }}">Limpar</a>
+    </div>
+</form>
+<p class="text-muted">Projetos encontrados: {{ projetos | length }}</p>
+<div class="table-responsive">
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Título</th><th>Tipo</th><th>Situação</th><th>Coordenador</th><th>Unidade</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in projetos %}
+        <tr>
+            <td><a href="{{ url_for('projetos.detalhar', numero=p.numero_processo) }}">{{ p.titulo }}</a><br>
+                <small class="text-muted">{{ p.numero_processo }}</small></td>
+            <td>{{ p.tipo }}</td>
+            <td>{{ p.situacao }}</td>
+            <td>{{ p.coordenador }}</td>
+            <td>{{ p.unidade }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9">Nenhum registro encontrado.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

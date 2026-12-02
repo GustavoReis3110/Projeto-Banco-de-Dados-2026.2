@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ projeto.numero_processo }}{% endblock %}
+
+{# Mostra os itens de uma lista, ou "Nenhum registro" #}
+{% macro itens(lista) %}
+{% for item in lista %}<span class="badge text-bg-secondary text-wrap">{{ item.valor }}</span>
+{% else %}<span class="text-muted">Nenhum registro</span>{% endfor %}
+{% endmacro %}
+
+{% block conteudo %}
+<a href="{{ url_for('projetos.listar') }}">&larr; Voltar à lista</a>
+<h1 class="h3 mt-2">{{ projeto.titulo }}</h1>
+
+<table class="table">
+    <tbody>
+        {% for rotulo, valor in [
+            ("Número do processo", projeto.numero_processo),
+            ("Tipo", projeto.tipo),
+            ("Situação", projeto.situacao),
+            ("Início", projeto.data_inicio | data_br),
+            ("Término", projeto.data_termino | data_br),
+            ("Unidade acadêmica", projeto.unidade),
+            ("Coordenador", projeto.coordenador),
+            ("Coordenador recebe bolsa", projeto.bolsa_coordena | sim_nao),
+            ("Local", projeto.local),
+            ("Área", projeto.area),
+            ("Relevância regional", projeto.relevancia_regional | sim_nao),
+            ("Inovação tecnológica (IT)", projeto.it | sim_nao),
+            ("Demanda do MPF", projeto.mpf | sim_nao),
+            ("Ocorrência", projeto.ocorrencia),
+        ] %}
+        <tr><th class="w-25">{{ rotulo }}</th><td>{{ valor }}</td></tr>
+        {% endfor %}
+        {% if usuario %}<tr><th>SIAPE do coordenador</th><td>{{ projeto.coordenador_siape }}</td></tr>{% endif %}
+        <tr><th>Subáreas</th><td>{{ itens(projeto.sub_areas) }}</td></tr>
+        <tr><th>Palavras-chave</th><td>{{ itens(projeto.palavras_chave) }}</td></tr>
+        <tr><th>Financiadores</th><td>{{ itens(projeto.financiadores) }}</td></tr>
+        <tr><th>ODS</th><td>
+            {% for o in projeto.ods %}<div>{{ o.id }} - {{ o.descricao }}</div>
+            {% else %}<span class="text-muted">Nenhum registro</span>{% endfor %}
+        </td></tr>
+    </tbody>
+</table>
+
+<h2 class="h5">Servidores colaboradores</h2>
+<table class="table table-striped">
+    <thead><tr><th>Nome</th>{% if usuario %}<th>SIAPE</th>{% endif %}<th>Categoria</th><th>Bolsa</th></tr></thead>
+    <tbody>
+        {% for s in projeto.colaboradores %}
+        <tr><td>{{ s.nome }}</td>{% if usuario %}<td>{{ s.siape }}</td>{% endif %}<td>{{ s.categoria }}</td><td>{{ s.bolsa | sim_nao }}</td></tr>
+        {% else %}<tr><td colspan="4">Nenhum registro</td></tr>{% endfor %}
+    </tbody>
+</table>
+
+<h2 class="h5">Alunos participantes</h2>
+<table class="table table-striped">
+    <thead><tr><th>Nome</th>{% if usuario %}<th>RGA</th><th>CPF</th>{% endif %}<th>Bolsa</th></tr></thead>
+    <tbody>
+        {% for a in projeto.alunos %}
+        <tr><td>{{ a.nome }}</td>{% if usuario %}<td>{{ a.rga }}</td><td>{{ a.cpf }}</td>{% endif %}<td>{{ a.bolsa | sim_nao }}</td></tr>
+        {% else %}<tr><td colspan="4">Nenhum registro</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% endblock %}

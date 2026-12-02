@@ -1,5 +1,7 @@
 """Conexão com o MySQL. Só este arquivo sabe como abrir e fechar a conexão."""
 
+from contextlib import contextmanager
+
 import mysql.connector
 from flask import current_app, g
 
@@ -48,3 +50,24 @@ def consultar_um(sql, parametros=()):
     """Executa um SELECT e devolve só a primeira linha (ou None se não houver)."""
     linhas = consultar(sql, parametros)
     return linhas[0] if linhas else None
+
+
+@contextmanager
+def transacao():
+    """Agrupa vários comandos: ou TODOS são gravados, ou NENHUM é.
+
+    Uso:
+        with transacao() as cursor:
+            cursor.execute("INSERT ...", valores)
+            cursor.execute("INSERT ...", valores)
+    """
+    conexao = obter_conexao()
+    cursor = conexao.cursor()
+    try:
+        yield cursor          # aqui rodam os comandos de dentro do "with"
+        conexao.commit()      # deu tudo certo: grava de vez
+    except BaseException:
+        conexao.rollback()    # algo falhou: desfaz tudo
+        raise
+    finally:
+        cursor.close()

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "parciais/campos.html" as campos with context %}
+
+{% block titulo %}Novo projeto{% endblock %}
+
+{% block conteudo %}
+<h1>Novo projeto</h1>
+<p class="text-muted">Campos com * são obrigatórios.</p>
+<form method="post" class="row g-3">
+    {{ campos.texto("numero_processo", "Número do processo", 100, ajuda="Ex.: PBD-2026-008", largura="col-md-4") }}
+    {{ campos.selecao("tipo", "Tipo", tipos, largura="col-md-4") }}
+    {{ campos.selecao("situacao", "Situação", situacoes, largura="col-md-4") }}
+
+    <div class="col-12">
+        <label class="form-label" for="titulo">Título *</label>
+        <textarea class="form-control" id="titulo" name="titulo" rows="2" maxlength="5000" required>{{ request.form.get("titulo", "") }}</textarea>
+    </div>
+
+    {{ campos.texto("data_inicio", "Data de início", none, tipo="date") }}
+    {{ campos.texto("data_termino", "Data de término", none, obrigatorio=false, tipo="date") }}
+
+    {{ campos.selecao("coordenador", "Coordenador", servidores) }}
+    {{ campos.selecao("unidade", "Unidade acadêmica", unidades) }}
+
+    {{ campos.texto("local", "Local", 200, obrigatorio=false) }}
+    {{ campos.texto("ocorrencia", "Ocorrência", 100, obrigatorio=false) }}
+
+    {{ campos.texto("area", "Área", 45) }}
+    {{ campos.texto("sub_areas", "Subáreas", none, obrigatorio=false, ajuda="Separe por vírgula") }}
+    {{ campos.texto("palavras_chave", "Palavras-chave", none, obrigatorio=false, ajuda="Separe por vírgula") }}
+    {{ campos.texto("financiadores", "Financiadores", none, obrigatorio=false, ajuda="Separe por vírgula") }}
+
+    <fieldset class="col-md-6">
+        <legend class="h6">Indicadores</legend>
+        {{ campos.caixa("bolsa_coordena", "Coordenador recebe bolsa") }}
+        {{ campos.caixa("relevancia_regional", "Relevância regional") }}
+        {{ campos.caixa("it", "Inovação tecnológica (IT)") }}
+        {{ campos.caixa("mpf", "Demanda do Ministério Público Federal (MPF)") }}
+    </fieldset>
+    <fieldset class="col-md-6">
+        <legend class="h6">ODS</legend>
+        {% for o in lista_ods %}
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="ods" id="ods{{ o.id }}" value="{{ o.id }}"
+                   {% if o.id | string in request.form.getlist("ods") %}checked{% endif %}>
+            <label class="form-check-label" for="ods{{ o.id }}">{{ o.id }} - {{ o.descricao }}</label>
+        </div>
+        {% endfor %}
+    </fieldset>
+    {{ campos.botoes(url_for("projetos.listar")) }}
+</form>
+{% endblock %}

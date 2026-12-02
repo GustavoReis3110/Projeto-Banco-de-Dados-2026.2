@@ -1,0 +1,4 @@
+{# Mostra os avisos enviados com flash(). #}
+{% for categoria, mensagem in get_flashed_messages(with_categories=true) %}
+<div class="alert alert-{{ categoria }}" role="alert">{{ mensagem }}</div>
+{% endfor %}
