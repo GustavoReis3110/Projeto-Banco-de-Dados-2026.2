@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<h1 class="mb-2">Projetos da UFGD</h1>
+<p class="text-muted">Totais lidos agora do banco de dados {{ config.DB_NAME }}.</p>
+
+{% set cartoes = [
+    ("Projetos", totais.projetos, "projetos.listar"),
+    ("Alunos", totais.alunos, "alunos.listar"),
+    ("Servidores", totais.servidores, "servidores.listar"),
+] %}
+<div class="row g-3">
+    {% for nome, total, rota in cartoes %}
+    <div class="col-md-4">
+        <div class="card text-center shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">{{ nome }}</h2>
+                <p class="numero-total">{{ total }}</p>
+                <a class="btn btn-outline-success" href="{{ url_for(rota) }}">Ver {{ nome | lower }}</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

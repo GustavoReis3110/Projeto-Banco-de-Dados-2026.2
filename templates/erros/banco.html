@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block titulo %}Banco indisponível{% endblock %}
+
+{% block conteudo %}
+<div class="alert alert-danger">
+    <h1 class="h4">Não foi possível acessar o banco de dados</h1>
+    <p class="mb-0">{{ mensagem }}</p>
+</div>
+<a class="btn btn-outline-secondary" href="{{ request.path }}">Tentar novamente</a>
+{% endblock %}
