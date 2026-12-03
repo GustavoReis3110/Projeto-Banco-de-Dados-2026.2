@@ -10,6 +10,7 @@ from consultas.alunos import (
     excluir_aluno,
     inserir_aluno,
     listar_alunos,
+    texto_opcao,
 )
 from erros import RegraVioladaError, explicar_integridade
 from opcoes import SEXOS
@@ -29,18 +30,22 @@ def listar():
 def cadastrar():
     if request.method == "POST":
         v = Validador(request.form)
-        aluno = _ler_aluno(v)
-        aluno["rga"] = v.digitos("rga", "RGA", 14)
-        aluno["cpf"] = v.digitos("cpf", "CPF", 11)
-        if not v.erros:
-            try:
-                inserir_aluno(aluno)
-                flash("Aluno cadastrado.", "success")
-                return redirect(url_for("alunos.listar"))
-            except IntegrityError as erro:
-                v.erros.append(_explicar(erro))
+        if _tentar_inserir(v):
+            flash("Aluno cadastrado.", "success")
+            return redirect(url_for("alunos.listar"))
         v.mostrar_erros()
     return render_template("alunos/formulario.html", valores=request.form, sexos=SEXOS)
+
+
+@alunos_bp.route("/novo-rapido", methods=["POST"])
+@login_obrigatorio
+def cadastrar_rapido():
+    """Cadastro pelo modal: responde em JSON, que o JavaScript da página lê."""
+    v = Validador(request.form)
+    aluno = _tentar_inserir(v)
+    if aluno is None:
+        return {"erros": v.erros}, 400
+    return {"valor": aluno["rga"], "texto": texto_opcao(aluno)}, 201
 
 
 @alunos_bp.route("/editar/<rga>", methods=["GET", "POST"])
@@ -77,14 +82,26 @@ def excluir(rga):
     return redirect(url_for("alunos.listar"))
 
 
+def _tentar_inserir(v):
+    """Valida e grava um aluno novo. Devolve o aluno, ou None se houve erro."""
+    aluno = _ler_aluno(v)
+    aluno["rga"] = v.digitos("rga", "RGA", 14)
+    aluno["cpf"] = v.digitos("cpf", "CPF", 11)
+    if not v.erros:
+        try:
+            inserir_aluno(aluno)
+            return aluno
+        except IntegrityError as erro:
+            campo = "CPF" if "cpf_UNIQUE" in erro.msg else "RGA"
+            v.erros.append(
+                explicar_integridade(erro, f"Já existe um aluno com esse {campo}.")
+            )
+    return None
+
+
 def _ler_aluno(v):
     """Campos comuns ao cadastro e à edição (todos menos RGA e CPF)."""
     return {
         "nome": v.texto("nome", "Nome", 150),
         "sexo": v.escolha("sexo", "Sexo", SEXOS),
     }
-
-
-def _explicar(erro):
-    campo = "CPF" if "cpf_UNIQUE" in erro.msg else "RGA"
-    return explicar_integridade(erro, f"Já existe um aluno com esse {campo}.")

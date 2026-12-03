@@ -85,6 +85,88 @@ def test_rollback_na_insercao(contexto, banco):
     assert banco.copia() == antes
 
 
+# ---------- Participantes no cadastro ----------
+
+COM_PARTICIPANTES = {
+    "colaborador": ["9000001", "9000002"], "colaborador_bolsa": ["1", "0"],
+    "aluno": ["20260000000001", "20260000000002"], "aluno_bolsa": ["0", "1"],
+}
+COLABORADORES = """SELECT SERVIDOR_siape, bolsa FROM SERVIDOR_has_PROJETO
+                   WHERE PROJETO_numero_processo = %s ORDER BY 1"""
+ALUNOS = """SELECT ALUNO_rga, bolsa FROM ALUNO_has_PROJETO
+            WHERE PROJETO_numero_processo = %s ORDER BY 1"""
+
+
+def test_inserir_com_participantes(enviar, banco, dados_projeto):
+    texto = enviar("/projetos/novo", **dados_projeto, **COM_PARTICIPANTES)
+    assert "Projeto cadastrado" in texto and "Ricardo Almeida Torres" in texto
+    numero = dados_projeto["numero_processo"]
+    assert banco.linhas(COLABORADORES, (numero,)) == [("9000001", 1), ("9000002", 0)]
+    assert banco.linhas(ALUNOS, (numero,)) == [("20260000000001", 0), ("20260000000002", 1)]
+    assert listas_no_banco(banco, numero) == LISTAS_NOVAS
+
+
+@pytest.mark.parametrize("mudanca, mensagem", [
+    ({"colaborador": ["0000001", "9000002"]}, "coordenador não pode estar entre"),
+    ({"colaborador": ["9000001", "9000001"]}, "Colaboradores: há pessoas repetidas"),
+    ({"aluno": ["20260000000001"] * 2}, "Alunos participantes: há pessoas repetidas"),
+    ({"colaborador": ["9000001", "999"]}, "Colaboradores: há uma opção inválida"),
+    ({"aluno": ["20260000000001", ""]}, "Alunos participantes: há uma opção inválida"),
+    ({"aluno_bolsa": ["0", "2"]}, "Alunos participantes: há uma opção inválida"),
+    ({"aluno_bolsa": ["0"]}, "Alunos participantes: há uma opção inválida"),
+    ({"titulo": ""}, "obrigatório"),
+])
+def test_participantes_invalidos_nao_gravam_nada(enviar, banco, dados_projeto, mudanca, mensagem):
+    antes = banco.copia()
+    dados = {**dados_projeto, **COM_PARTICIPANTES, **mudanca}
+    assert mensagem in enviar("/projetos/novo", **dados)
+    assert banco.copia() == antes
+
+
+def test_erro_mantem_os_participantes_na_tela(enviar, dados_projeto):
+    texto = enviar("/projetos/novo", **{**dados_projeto, **COM_PARTICIPANTES, "titulo": ""})
+    linhas = re.findall(
+        r'name="(colaborador|aluno)" value="(\w+)">.*?value="(\d)" selected', texto, re.S
+    )
+    assert linhas == [
+        ("colaborador", "9000001", "1"), ("colaborador", "9000002", "0"),
+        ("aluno", "20260000000001", "0"), ("aluno", "20260000000002", "1"),
+    ]
+
+
+@pytest.mark.parametrize("colaboradores, alunos", [
+    ([("9000001", 1), ("XXXXXXX", 0)], []),
+    ([("9000001", 1)], [("20260000000001", 1), ("X", 0)]),
+])
+def test_rollback_com_participantes(contexto, banco, colaboradores, alunos):
+    """Tudo já foi inserido quando a última pessoa falha: nada pode ficar."""
+    antes = banco.copia()
+    with pytest.raises(mysql.connector.IntegrityError):
+        inserir_projeto(
+            projeto_para_funcao("ROLLBACK-2"), ["a"], ["b"], ["c"], [4], colaboradores, alunos
+        )
+    assert banco.copia() == antes
+
+
+def test_formulario_de_cadastro_tem_listas_e_modais(logado):
+    texto = logado.get("/projetos/novo").text
+    assert "Ricardo Almeida Torres (SIAPE 9000001)" in texto
+    assert "Ana Beatriz Martins (RGA 20260000000001)" in texto
+    assert 'id="modal-servidor"' in texto and 'id="modal-aluno"' in texto
+    identificadores = re.findall(r'\sid="([^"]+)"', texto)
+    assert len(identificadores) == len(set(identificadores))  # nenhum id repetido
+
+
+def test_edicao_tem_aviso_e_ignora_participantes(logado, enviar, banco, dados_projeto):
+    texto = logado.get(f"/projetos/editar/{NUMERO}").text
+    assert "Para alterar colaboradores e alunos" in texto
+    assert f"/projetos/detalhe/{NUMERO}#participantes" in texto
+    assert "col-12 participantes" not in texto and "modal-servidor" not in texto
+    antes = banco.linhas(ALUNOS, (NUMERO,)), banco.linhas(COLABORADORES, (NUMERO,))
+    enviar(f"/projetos/editar/{NUMERO}", **dados_projeto, **COM_PARTICIPANTES)
+    assert (banco.linhas(ALUNOS, (NUMERO,)), banco.linhas(COLABORADORES, (NUMERO,))) == antes
+
+
 # ---------- Alterar ----------
 
 def test_formulario_de_edicao_preenchido_com_chave_fixa(logado):

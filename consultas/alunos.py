@@ -33,9 +33,14 @@ def inserir_aluno(aluno):
 
 
 def opcoes_alunos():
-    """Pares (rga, texto) para a lista de vínculo (área restrita)."""
+    """Pares (rga, texto) para as listas de seleção (área restrita)."""
     linhas = consultar("SELECT rga, nome FROM ALUNO ORDER BY nome")
-    return [(a["rga"], f"{a['nome']} (RGA {a['rga']})") for a in linhas]
+    return [(a["rga"], texto_opcao(a)) for a in linhas]
+
+
+def texto_opcao(aluno):
+    """Como o aluno aparece nas listas de seleção."""
+    return f"{aluno['nome']} (RGA {aluno['rga']})"
 
 
 def buscar_aluno(rga):

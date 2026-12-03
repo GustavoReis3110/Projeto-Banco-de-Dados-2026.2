@@ -1,5 +1,7 @@
 """Rotas do módulo de projetos."""
 
+from itertools import zip_longest
+
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from mysql.connector import IntegrityError
 
@@ -18,7 +20,7 @@ from consultas.servidores import opcoes_servidores
 from consultas.unidades import opcoes_unidades
 from consultas.vinculos import listar_alunos_vinculados, listar_colaboradores_vinculados
 from erros import RegraVioladaError, explicar_integridade
-from opcoes import SIM_NAO, SITUACOES, TIPOS
+from opcoes import CATEGORIAS, SEXOS, SIM_NAO, SITUACOES, TIPOS
 from rotas.inicio import PARAMETROS_BUSCA
 from validacoes import Validador, trocar_emojis
 
@@ -67,11 +69,17 @@ def detalhar(numero):
 @login_obrigatorio
 def cadastrar():
     opcoes = _opcoes_do_formulario()
+    alunos = opcoes_alunos()
+    colaboradores = _participantes_enviados("colaborador", opcoes["servidores"])
+    participantes_alunos = _participantes_enviados("aluno", alunos)
+
     if request.method == "POST":
         v = Validador(request.form)
         projeto = _ler_projeto(v, opcoes)
         projeto["numero_processo"] = v.codigo("numero_processo", "Número do processo", 100)
         listas = _ler_listas(v, opcoes)
+        listas["colaboradores"] = _ler_participantes(v, "Colaboradores", colaboradores)
+        listas["alunos"] = _ler_participantes(v, "Alunos participantes", participantes_alunos)
         if not v.erros:
             try:
                 inserir_projeto(projeto, **listas)
@@ -79,6 +87,8 @@ def cadastrar():
                 return redirect(
                     url_for("projetos.detalhar", numero=projeto["numero_processo"])
                 )
+            except RegraVioladaError as erro:
+                v.erros.append(str(erro))
             except IntegrityError as erro:
                 v.erros.append(_explicar(erro))
         v.mostrar_erros()
@@ -86,6 +96,12 @@ def cadastrar():
         "projetos/formulario.html",
         valores=request.form,
         ods_marcados=request.form.getlist("ods"),
+        alunos=alunos,
+        colaboradores=colaboradores,
+        participantes_alunos=participantes_alunos,
+        # Usados pelos modais "+ Novo servidor" e "+ Novo aluno".
+        sexos=SEXOS,
+        categorias=CATEGORIAS,
         **opcoes,
     )
 
@@ -191,6 +207,32 @@ def _ler_listas(v, opcoes):
         "financiadores": v.lista("financiadores", "Financiadores", 100),
         "ods": sorted(int(id_ods) for id_ods in marcados),
     }
+
+
+def _participantes_enviados(campo, opcoes):
+    """Junta as linhas da tabela de participantes: pessoa e bolsa de cada uma.
+
+    O formulário repete os campos, um par por linha:
+    colaborador=0000001, colaborador_bolsa=1, colaborador=0000002, ...
+    """
+    textos = dict(opcoes)
+    pessoas = request.form.getlist(campo)
+    bolsas = request.form.getlist(f"{campo}_bolsa")
+    return [
+        # texto None = pessoa que não existe; bolsa "" = bolsa que não veio.
+        {"valor": pessoa, "texto": textos.get(pessoa), "bolsa": bolsa}
+        for pessoa, bolsa in zip_longest(pessoas, bolsas, fillvalue="")
+    ]
+
+
+def _ler_participantes(v, rotulo, participantes):
+    """Valida os participantes e devolve os pares (pessoa, bolsa) para o banco."""
+    codigos = [p["valor"] for p in participantes]
+    if any(p["texto"] is None or p["bolsa"] not in ("0", "1") for p in participantes):
+        v.erros.append(f"{rotulo}: há uma opção inválida.")
+    if len(codigos) != len(set(codigos)):
+        v.erros.append(f"{rotulo}: há pessoas repetidas.")
+    return [(p["valor"], 1 if p["bolsa"] == "1" else 0) for p in participantes]
 
 
 def _dados_dos_vinculos(numero):

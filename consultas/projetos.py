@@ -149,13 +149,19 @@ def buscar_projeto(numero):
     return projeto
 
 
-def inserir_projeto(projeto, sub_areas, palavras_chave, financiadores, ods):
-    """Grava o projeto e suas tabelas ligadas em UMA transação.
+def inserir_projeto(
+    projeto, sub_areas, palavras_chave, financiadores, ods, colaboradores=(), alunos=()
+):
+    """Grava o projeto, suas listas e seus participantes em UMA transação.
+
+    colaboradores e alunos são pares (siape ou rga, bolsa).
 
     O PROJETO vem primeiro porque as outras tabelas apontam para ele (chave
     estrangeira). Se qualquer INSERT falhar, o rollback desfaz todos.
     """
     numero = projeto["numero_processo"]
+    if projeto["coordenador"] in [siape for siape, _ in colaboradores]:
+        raise RegraVioladaError("O coordenador não pode estar entre os colaboradores.")
     with transacao() as cursor:
         cursor.execute(
             """
@@ -172,6 +178,22 @@ def inserir_projeto(projeto, sub_areas, palavras_chave, financiadores, ods):
             projeto,
         )
         _inserir_multivalorados(cursor, numero, sub_areas, palavras_chave, financiadores, ods)
+        for siape, bolsa in colaboradores:
+            cursor.execute(
+                """
+                INSERT INTO SERVIDOR_has_PROJETO (SERVIDOR_siape, PROJETO_numero_processo, bolsa)
+                VALUES (%s, %s, %s)
+                """,
+                (siape, numero, bolsa),
+            )
+        for rga, bolsa in alunos:
+            cursor.execute(
+                """
+                INSERT INTO ALUNO_has_PROJETO (ALUNO_rga, PROJETO_numero_processo, bolsa)
+                VALUES (%s, %s, %s)
+                """,
+                (rga, numero, bolsa),
+            )
 
 
 def buscar_para_edicao(numero):

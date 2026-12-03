@@ -1,11 +1,28 @@
 {% extends "base.html" %}
 {% import "parciais/campos.html" as campos with context %}
+{% import "projetos/participantes.html" as participantes %}
+
+{# Tom Select: biblioteca que põe busca dentro da lista de seleção #}
+{% block estilos %}
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js"></script>
+<script src="{{ url_for('static', filename='js/projeto.js') }}"></script>
+{% endblock %}
 
 {% block titulo %}{{ "Editar projeto" if chave else "Novo projeto" }}{% endblock %}
 
 {% block conteudo %}
 <h1>{{ "Editar projeto" if chave else "Novo projeto" }}</h1>
 <p class="text-muted">Campos com * são obrigatórios.</p>
+{% if chave %}
+<div class="alert alert-info">
+    Para alterar colaboradores e alunos, use a
+    <a class="alert-link" href="{{ url_for('projetos.detalhar', numero=chave, _anchor='participantes') }}">página do projeto</a>.
+</div>
+{% endif %}
 <form method="post" class="row g-3">
     {% if chave %}
     {{ campos.fixo("Número do processo", chave, largura="col-md-4") }}
@@ -23,7 +40,12 @@
     {{ campos.texto("data_inicio", "Data de início", none, tipo="date") }}
     {{ campos.texto("data_termino", "Data de término", none, obrigatorio=false, tipo="date") }}
 
-    {{ campos.selecao("coordenador", "Coordenador", servidores) }}
+    {% call campos.selecao("coordenador", "Coordenador", servidores) %}
+    {% if not chave %}
+    <button class="btn btn-sm btn-outline-success mt-2" type="button" data-bs-toggle="modal"
+            data-bs-target="#modal-servidor" data-destino="coordenador">+ Novo servidor</button>
+    {% endif %}
+    {% endcall %}
     {{ campos.selecao("unidade", "Unidade acadêmica", unidades) }}
 
     {{ campos.texto("local", "Local", 200, obrigatorio=false) }}
@@ -51,6 +73,14 @@
         </div>
         {% endfor %}
     </fieldset>
+
+    {% if not chave %}
+    {{ participantes.secao("Colaboradores", "colaborador", "Adicionar colaborador", servidores,
+        colaboradores, "#modal-servidor", "+ Novo servidor") }}
+    {{ participantes.secao("Alunos participantes", "aluno", "Adicionar aluno", alunos,
+        participantes_alunos, "#modal-aluno", "+ Novo aluno") }}
+    {% endif %}
     {{ campos.botoes(url_for("projetos.listar")) }}
 </form>
+{% if not chave %}{% include "projetos/modais.html" %}{% endif %}
 {% endblock %}

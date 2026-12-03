@@ -1,0 +1,42 @@
+{# Seção de participantes do cadastro de projeto.
+   campo: "colaborador" ou "aluno"; escolhidos: o que já estava na tabela. #}
+
+{% macro linha(campo, valor="", texto="", bolsa="0") %}
+<tr>
+    <td>
+        <input type="hidden" name="{{ campo }}" value="{{ valor }}">
+        <span class="nome-pessoa">{{ texto or "" }}</span>
+    </td>
+    <td>
+        <select class="form-select form-select-sm w-auto" name="{{ campo }}_bolsa" aria-label="Recebe bolsa">
+            <option value="0" {% if bolsa != "1" %}selected{% endif %}>Não</option>
+            <option value="1" {% if bolsa == "1" %}selected{% endif %}>Sim</option>
+        </select>
+    </td>
+    <td><button class="btn btn-sm btn-outline-danger remover-pessoa" type="button">Remover</button></td>
+</tr>
+{% endmacro %}
+
+{% macro secao(titulo, campo, rotulo, opcoes, escolhidos, modal, texto_novo) %}
+<fieldset class="col-12 participantes" data-campo="{{ campo }}">
+    <legend class="h6">{{ titulo }}</legend>
+    <div class="d-flex gap-2 align-items-start">
+        <div class="flex-grow-1">
+            <select class="form-select escolher-pessoa" aria-label="{{ rotulo }}">
+                <option value="">Digite o nome para adicionar...</option>
+                {% for valor, texto in opcoes %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}
+            </select>
+        </div>
+        <button class="btn btn-outline-success text-nowrap" type="button" data-bs-toggle="modal"
+                data-bs-target="{{ modal }}" data-destino="{{ campo }}">{{ texto_novo }}</button>
+    </div>
+    <table class="table table-sm align-middle mt-2">
+        <thead><tr><th>Nome</th><th>Bolsa</th><th></th></tr></thead>
+        <tbody>
+            {% for e in escolhidos %}{{ linha(campo, e.valor, e.texto, e.bolsa) }}{% endfor %}
+        </tbody>
+    </table>
+    {# Linha em branco que o JavaScript copia a cada pessoa adicionada #}
+    <template>{{ linha(campo) }}</template>
+</fieldset>
+{% endmacro %}

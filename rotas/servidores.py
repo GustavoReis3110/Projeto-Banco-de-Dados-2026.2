@@ -10,6 +10,7 @@ from consultas.servidores import (
     excluir_servidor,
     inserir_servidor,
     listar_servidores,
+    texto_opcao,
 )
 from consultas.unidades import opcoes_unidades
 from erros import RegraVioladaError, explicar_integridade
@@ -31,19 +32,22 @@ def cadastrar():
     unidades = opcoes_unidades()
     if request.method == "POST":
         v = Validador(request.form)
-        servidor = _ler_servidor(v, unidades)
-        servidor["siape"] = v.digitos("siape", "SIAPE", 7)
-        if not v.erros:
-            try:
-                inserir_servidor(servidor)
-                flash("Servidor cadastrado.", "success")
-                return redirect(url_for("servidores.listar"))
-            except IntegrityError as erro:
-                v.erros.append(
-                    explicar_integridade(erro, "Já existe um servidor com esse SIAPE.")
-                )
+        if _tentar_inserir(v, unidades):
+            flash("Servidor cadastrado.", "success")
+            return redirect(url_for("servidores.listar"))
         v.mostrar_erros()
     return _mostrar_formulario(unidades, request.form)
+
+
+@servidores_bp.route("/novo-rapido", methods=["POST"])
+@login_obrigatorio
+def cadastrar_rapido():
+    """Cadastro pelo modal: responde em JSON, que o JavaScript da página lê."""
+    v = Validador(request.form)
+    servidor = _tentar_inserir(v, opcoes_unidades())
+    if servidor is None:
+        return {"erros": v.erros}, 400
+    return {"valor": servidor["siape"], "texto": texto_opcao(servidor)}, 201
 
 
 @servidores_bp.route("/editar/<siape>", methods=["GET", "POST"])
@@ -80,6 +84,21 @@ def excluir(siape):
     except IntegrityError as erro:
         flash(explicar_integridade(erro), "danger")
     return redirect(url_for("servidores.listar"))
+
+
+def _tentar_inserir(v, unidades):
+    """Valida e grava um servidor novo. Devolve o servidor, ou None se houve erro."""
+    servidor = _ler_servidor(v, unidades)
+    servidor["siape"] = v.digitos("siape", "SIAPE", 7)
+    if not v.erros:
+        try:
+            inserir_servidor(servidor)
+            return servidor
+        except IntegrityError as erro:
+            v.erros.append(
+                explicar_integridade(erro, "Já existe um servidor com esse SIAPE.")
+            )
+    return None
 
 
 def _ler_servidor(v, unidades):

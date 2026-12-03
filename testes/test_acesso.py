@@ -11,6 +11,7 @@ PAGINAS_RESTRITAS = [
     "/servidores/editar/0000001", "/unidades/editar/FAED",
 ]
 SO_POST = [
+    "/alunos/novo-rapido", "/servidores/novo-rapido",
     "/projetos/excluir/PBD-2026-001", "/alunos/excluir/20260000000001",
     "/servidores/excluir/0000001", "/unidades/excluir/FAED",
     "/vinculos/alunos/vincular/PBD-2026-001",

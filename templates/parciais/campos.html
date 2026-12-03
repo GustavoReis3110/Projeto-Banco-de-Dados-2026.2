@@ -11,25 +11,29 @@
 </div>
 {% endmacro %}
 
-{% macro texto(nome, rotulo, maximo, obrigatorio=true, ajuda="", tipo="text", largura="col-md-6") %}
+{# prefixo: usado nos modais, para não repetir o id nem o valor de um campo que
+   já existe na página (ex.: "unidade" do projeto e do servidor). #}
+{% macro texto(nome, rotulo, maximo, obrigatorio=true, ajuda="", tipo="text", largura="col-md-6", prefixo="") %}
 <div class="{{ largura }}">
-    <label class="form-label" for="{{ nome }}">{{ rotulo }}{% if obrigatorio %} *{% endif %}</label>
-    <input class="form-control" type="{{ tipo }}" id="{{ nome }}" name="{{ nome }}"
-           value="{{ valores.get(nome) or '' }}"
+    <label class="form-label" for="{{ prefixo }}{{ nome }}">{{ rotulo }}{% if obrigatorio %} *{% endif %}</label>
+    <input class="form-control" type="{{ tipo }}" id="{{ prefixo }}{{ nome }}" name="{{ nome }}"
+           value="{{ '' if prefixo else valores.get(nome) or '' }}"
            {% if maximo %}maxlength="{{ maximo }}"{% endif %} {% if obrigatorio %}required{% endif %}>
     {% if ajuda %}<div class="form-text">{{ ajuda }}</div>{% endif %}
 </div>
 {% endmacro %}
 
-{% macro selecao(nome, rotulo, opcoes, largura="col-md-6") %}
+{# Chamada com "call", põe o conteúdo abaixo da lista (ex.: um botão). #}
+{% macro selecao(nome, rotulo, opcoes, largura="col-md-6", prefixo="") %}
 <div class="{{ largura }}">
-    <label class="form-label" for="{{ nome }}">{{ rotulo }} *</label>
-    <select class="form-select" id="{{ nome }}" name="{{ nome }}" required>
+    <label class="form-label" for="{{ prefixo }}{{ nome }}">{{ rotulo }} *</label>
+    <select class="form-select" id="{{ prefixo }}{{ nome }}" name="{{ nome }}" required>
         <option value="">Selecione...</option>
         {% for valor, texto_opcao in opcoes %}
-        <option value="{{ valor }}" {% if valores.get(nome) == valor %}selected{% endif %}>{{ texto_opcao }}</option>
+        <option value="{{ valor }}" {% if not prefixo and valores.get(nome) == valor %}selected{% endif %}>{{ texto_opcao }}</option>
         {% endfor %}
     </select>
+    {% if caller %}{{ caller() }}{% endif %}
 </div>
 {% endmacro %}
 

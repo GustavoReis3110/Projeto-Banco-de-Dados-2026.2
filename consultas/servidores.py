@@ -33,11 +33,14 @@ def listar_servidores():
 
 
 def opcoes_servidores():
-    """Pares (siape, texto) para a lista de coordenadores (área restrita)."""
-    linhas = consultar(
-        "SELECT siape, nome, UNIDADE_ACADEMICA_sigla AS unidade FROM SERVIDOR ORDER BY nome"
-    )
-    return [(s["siape"], f"{s['nome']} ({s['unidade']})") for s in linhas]
+    """Pares (siape, texto) para as listas de seleção (área restrita)."""
+    linhas = consultar("SELECT siape, nome FROM SERVIDOR ORDER BY nome")
+    return [(s["siape"], texto_opcao(s)) for s in linhas]
+
+
+def texto_opcao(servidor):
+    """Como o servidor aparece nas listas de seleção."""
+    return f"{servidor['nome']} (SIAPE {servidor['siape']})"
 
 
 def inserir_servidor(servidor):
