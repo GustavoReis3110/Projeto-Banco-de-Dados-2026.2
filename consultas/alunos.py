@@ -43,10 +43,11 @@ def buscar_aluno(rga):
 
 
 def atualizar_aluno(aluno):
+    """Altera nome e sexo. RGA e CPF identificam a pessoa e nunca mudam."""
     with transacao() as cursor:
         cursor.execute(
             """
-            UPDATE ALUNO SET nome = %(nome)s, sexo = %(sexo)s, cpf = %(cpf)s
+            UPDATE ALUNO SET nome = %(nome)s, sexo = %(sexo)s
             WHERE rga = %(rga)s
             """,
             aluno,

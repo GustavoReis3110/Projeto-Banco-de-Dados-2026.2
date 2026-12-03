@@ -2,11 +2,11 @@
    A rota envia "valores": os dados do banco (edição) ou o que foi digitado
    (depois de um erro). #}
 
-{# Chave primária na edição: sem "name", o navegador nem a envia. #}
-{% macro fixo(rotulo, valor, largura="col-md-6") %}
+{# Campo que não muda na edição (ex.: chave primária): sem "name", o navegador nem a envia. #}
+{% macro fixo(rotulo, valor, largura="col-md-6", id="chave") %}
 <div class="{{ largura }}">
-    <label class="form-label" for="chave">{{ rotulo }}</label>
-    <input class="form-control" id="chave" value="{{ valor }}" readonly disabled>
+    <label class="form-label" for="{{ id }}">{{ rotulo }}</label>
+    <input class="form-control" id="{{ id }}" value="{{ valor }}" readonly disabled>
     <div class="form-text">Não pode ser alterado.</div>
 </div>
 {% endmacro %}

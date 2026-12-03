@@ -11,10 +11,11 @@
     {{ campos.selecao("sexo", "Sexo", sexos) }}
     {% if chave %}
     {{ campos.fixo("RGA", chave) }}
+    {{ campos.fixo("CPF", cpf, id="cpf") }}
     {% else %}
     {{ campos.texto("rga", "RGA", 20, ajuda="14 dígitos") }}
-    {% endif %}
     {{ campos.texto("cpf", "CPF", 14, ajuda="11 dígitos") }}
+    {% endif %}
     {{ campos.botoes(url_for("alunos.listar")) }}
 </form>
 {% endblock %}

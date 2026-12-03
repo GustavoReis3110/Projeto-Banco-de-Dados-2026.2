@@ -27,23 +27,37 @@ def test_inserir_invalido(enviar, banco, campo, valor, mensagem):
     assert banco.copia() == antes
 
 
-def test_formulario_de_edicao_preenchido_com_chave_fixa(logado):
+def test_formulario_de_cadastro_tem_rga_e_cpf_editaveis(logado):
+    texto = logado.get("/alunos/novo").text
+    assert 'name="rga"' in texto and 'name="cpf"' in texto and "readonly" not in texto
+
+
+def test_formulario_de_edicao_preenchido_com_rga_e_cpf_fixos(logado):
     texto = logado.get(f"/alunos/editar/{EXISTENTE}").text
-    assert 'value="Ana Beatriz Martins"' in texto and 'value="90000000001"' in texto
+    assert 'value="Ana Beatriz Martins"' in texto
     assert f'value="{EXISTENTE}" readonly disabled' in texto and 'name="rga"' not in texto
+    assert 'value="90000000001" readonly disabled' in texto and 'name="cpf"' not in texto
 
 
-def test_alterar_ignora_chave_enviada(enviar, banco):
-    dados = {"nome": "Ana Nova", "cpf": "90000000001", "sexo": "F", "rga": NOVO["rga"]}
+def test_alterar(enviar, banco):
+    """O formulário normal nem envia RGA e CPF."""
+    assert "Aluno alterado" in enviar(f"/alunos/editar/{EXISTENTE}", nome="Ana Nova", sexo="M")
+    assert banco.linhas(DADOS, (EXISTENTE,)) == [("Ana Nova", "90000000001", "M")]
+
+
+@pytest.mark.parametrize("cpf", ["90000000099", "90000000002", "123", ""])
+def test_alterar_ignora_rga_e_cpf_enviados(enviar, banco, cpf):
+    """Formulário adulterado: CPF livre, de outro aluno, inválido ou vazio."""
+    dados = {"nome": "Ana Nova", "sexo": "F", "rga": NOVO["rga"], "cpf": cpf}
     assert "Aluno alterado" in enviar(f"/alunos/editar/{EXISTENTE}", **dados)
     assert banco.linhas(DADOS, (EXISTENTE,)) == [("Ana Nova", "90000000001", "F")]
     assert banco.linhas(DADOS, (NOVO["rga"],)) == []
 
 
-def test_alterar_para_cpf_de_outro(enviar, banco):
+def test_alterar_invalido_mantem_cpf_na_tela(enviar, banco):
     antes = banco.copia()
-    texto = enviar(f"/alunos/editar/{EXISTENTE}", nome="Ana", cpf="90000000002", sexo="F")
-    assert "com esse CPF" in texto
+    texto = enviar(f"/alunos/editar/{EXISTENTE}", nome="", sexo="F", cpf="90000000099")
+    assert "obrigatório" in texto and 'value="90000000001" readonly disabled' in texto
     assert banco.copia() == antes
 
 

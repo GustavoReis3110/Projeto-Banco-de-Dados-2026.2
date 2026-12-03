@@ -31,6 +31,7 @@ def cadastrar():
         v = Validador(request.form)
         aluno = _ler_aluno(v)
         aluno["rga"] = v.digitos("rga", "RGA", 14)
+        aluno["cpf"] = v.digitos("cpf", "CPF", 11)
         if not v.erros:
             try:
                 inserir_aluno(aluno)
@@ -46,22 +47,19 @@ def cadastrar():
 @login_obrigatorio
 def editar(rga):
     valores = buscar_aluno(rga) or abort(404)
-    chave = valores["rga"]
+    chave, cpf = valores["rga"], valores["cpf"]  # só para mostrar: não são editáveis
     if request.method == "POST":
         v = Validador(request.form)
         aluno = _ler_aluno(v)
         aluno["rga"] = chave  # vem do banco, nunca do formulário
         if not v.erros:
-            try:
-                atualizar_aluno(aluno)
-                flash("Aluno alterado.", "success")
-                return redirect(url_for("alunos.listar"))
-            except IntegrityError as erro:
-                v.erros.append(_explicar(erro))
+            atualizar_aluno(aluno)
+            flash("Aluno alterado.", "success")
+            return redirect(url_for("alunos.listar"))
         v.mostrar_erros()
         valores = request.form
     return render_template(
-        "alunos/formulario.html", valores=valores, chave=chave, sexos=SEXOS
+        "alunos/formulario.html", valores=valores, chave=chave, cpf=cpf, sexos=SEXOS
     )
 
 
@@ -80,10 +78,9 @@ def excluir(rga):
 
 
 def _ler_aluno(v):
-    """Campos comuns ao cadastro e à edição (todos menos a chave)."""
+    """Campos comuns ao cadastro e à edição (todos menos RGA e CPF)."""
     return {
         "nome": v.texto("nome", "Nome", 150),
-        "cpf": v.digitos("cpf", "CPF", 11),
         "sexo": v.escolha("sexo", "Sexo", SEXOS),
     }
 
