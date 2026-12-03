@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 {% import "parciais/campos.html" as campos with context %}
 
-{% block titulo %}Nova unidade acadêmica{% endblock %}
+{% block titulo %}{{ "Editar unidade acadêmica" if chave else "Nova unidade acadêmica" }}{% endblock %}
 
 {% block conteudo %}
-<h1>Nova unidade acadêmica</h1>
+<h1>{{ "Editar unidade acadêmica" if chave else "Nova unidade acadêmica" }}</h1>
 <p class="text-muted">Campos com * são obrigatórios.</p>
 <form method="post" class="row g-3">
+    {% if chave %}
+    {{ campos.fixo("Sigla", chave, largura="col-md-3") }}
+    {% else %}
     {{ campos.texto("sigla", "Sigla", 45, largura="col-md-3") }}
+    {% endif %}
     {{ campos.texto("nome", "Nome", 150, largura="col-md-9") }}
     {{ campos.botoes(url_for("unidades.listar")) }}
 </form>

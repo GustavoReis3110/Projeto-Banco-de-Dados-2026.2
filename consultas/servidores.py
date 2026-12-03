@@ -1,6 +1,7 @@
 """Comandos SQL da tabela SERVIDOR."""
 
-from db import consultar, transacao
+from db import consultar, consultar_um, transacao
+from erros import RegraVioladaError, contagem
 
 
 def listar_servidores():
@@ -48,3 +49,51 @@ def inserir_servidor(servidor):
             """,
             servidor,
         )
+
+
+def buscar_servidor(siape):
+    return consultar_um(
+        """
+        SELECT siape, nome, categoria, sexo, UNIDADE_ACADEMICA_sigla AS unidade
+        FROM SERVIDOR
+        WHERE siape = %s
+        """,
+        (siape,),
+    )
+
+
+def atualizar_servidor(servidor):
+    with transacao() as cursor:
+        cursor.execute(
+            """
+            UPDATE SERVIDOR
+            SET nome = %(nome)s, categoria = %(categoria)s, sexo = %(sexo)s,
+                UNIDADE_ACADEMICA_sigla = %(unidade)s
+            WHERE siape = %(siape)s
+            """,
+            servidor,
+        )
+
+
+def excluir_servidor(siape):
+    """Exclui o servidor, se não coordenar nem colaborar em projetos."""
+    with transacao() as cursor:
+        cursor.execute(
+            """
+            SELECT
+                (SELECT COUNT(*) FROM PROJETO WHERE SERVIDOR_siape = %s),
+                (SELECT COUNT(*) FROM SERVIDOR_has_PROJETO WHERE SERVIDOR_siape = %s)
+            """,
+            (siape, siape),
+        )
+        coordena, colabora = cursor.fetchone()
+        motivos = []
+        if coordena:
+            motivos.append(f"coordena {contagem(coordena, 'projeto', 'projetos')}")
+        if colabora:
+            motivos.append(f"colabora em {contagem(colabora, 'projeto', 'projetos')}")
+        if motivos:
+            raise RegraVioladaError(
+                f"Não é possível excluir: este servidor {' e '.join(motivos)}."
+            )
+        cursor.execute("DELETE FROM SERVIDOR WHERE siape = %s", (siape,))

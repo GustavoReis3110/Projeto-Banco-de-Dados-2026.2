@@ -1,11 +1,21 @@
 {# Macros: "funções" do Jinja que desenham os campos dos formulários.
-   request.form devolve o que foi digitado, para não perder tudo após um erro. #}
+   A rota envia "valores": os dados do banco (edição) ou o que foi digitado
+   (depois de um erro). #}
+
+{# Chave primária na edição: sem "name", o navegador nem a envia. #}
+{% macro fixo(rotulo, valor, largura="col-md-6") %}
+<div class="{{ largura }}">
+    <label class="form-label" for="chave">{{ rotulo }}</label>
+    <input class="form-control" id="chave" value="{{ valor }}" readonly disabled>
+    <div class="form-text">Não pode ser alterado.</div>
+</div>
+{% endmacro %}
 
 {% macro texto(nome, rotulo, maximo, obrigatorio=true, ajuda="", tipo="text", largura="col-md-6") %}
 <div class="{{ largura }}">
     <label class="form-label" for="{{ nome }}">{{ rotulo }}{% if obrigatorio %} *{% endif %}</label>
     <input class="form-control" type="{{ tipo }}" id="{{ nome }}" name="{{ nome }}"
-           value="{{ request.form.get(nome, '') }}"
+           value="{{ valores.get(nome) or '' }}"
            {% if maximo %}maxlength="{{ maximo }}"{% endif %} {% if obrigatorio %}required{% endif %}>
     {% if ajuda %}<div class="form-text">{{ ajuda }}</div>{% endif %}
 </div>
@@ -17,7 +27,7 @@
     <select class="form-select" id="{{ nome }}" name="{{ nome }}" required>
         <option value="">Selecione...</option>
         {% for valor, texto_opcao in opcoes %}
-        <option value="{{ valor }}" {% if request.form.get(nome) == valor %}selected{% endif %}>{{ texto_opcao }}</option>
+        <option value="{{ valor }}" {% if valores.get(nome) == valor %}selected{% endif %}>{{ texto_opcao }}</option>
         {% endfor %}
     </select>
 </div>
@@ -26,7 +36,7 @@
 {% macro caixa(nome, rotulo) %}
 <div class="form-check">
     <input class="form-check-input" type="checkbox" id="{{ nome }}" name="{{ nome }}" value="1"
-           {% if nome in request.form %}checked{% endif %}>
+           {% if valores.get(nome) %}checked{% endif %}>
     <label class="form-check-label" for="{{ nome }}">{{ rotulo }}</label>
 </div>
 {% endmacro %}

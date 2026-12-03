@@ -1,6 +1,7 @@
 """Comandos SQL da tabela ALUNO."""
 
-from db import consultar, transacao
+from db import consultar, consultar_um, transacao
+from erros import RegraVioladaError, contagem
 
 
 def listar_alunos():
@@ -29,3 +30,40 @@ def inserir_aluno(aluno):
             """,
             aluno,
         )
+
+
+def opcoes_alunos():
+    """Pares (rga, texto) para a lista de vínculo (área restrita)."""
+    linhas = consultar("SELECT rga, nome FROM ALUNO ORDER BY nome")
+    return [(a["rga"], f"{a['nome']} (RGA {a['rga']})") for a in linhas]
+
+
+def buscar_aluno(rga):
+    return consultar_um("SELECT rga, nome, sexo, cpf FROM ALUNO WHERE rga = %s", (rga,))
+
+
+def atualizar_aluno(aluno):
+    with transacao() as cursor:
+        cursor.execute(
+            """
+            UPDATE ALUNO SET nome = %(nome)s, sexo = %(sexo)s, cpf = %(cpf)s
+            WHERE rga = %(rga)s
+            """,
+            aluno,
+        )
+
+
+def excluir_aluno(rga):
+    """Exclui o aluno, se não participar de nenhum projeto."""
+    with transacao() as cursor:
+        cursor.execute(
+            "SELECT COUNT(*) FROM ALUNO_has_PROJETO WHERE ALUNO_rga = %s", (rga,)
+        )
+        projetos = cursor.fetchone()[0]
+        if projetos:
+            raise RegraVioladaError(
+                "Não é possível excluir: este aluno participa de "
+                f"{contagem(projetos, 'projeto', 'projetos')}. "
+                "Desvincule-o primeiro, na página de detalhe do projeto."
+            )
+        cursor.execute("DELETE FROM ALUNO WHERE rga = %s", (rga,))

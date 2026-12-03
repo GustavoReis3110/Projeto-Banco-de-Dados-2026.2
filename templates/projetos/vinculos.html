@@ -1,0 +1,66 @@
+{# Participantes com ações. Só é incluído no detalhe para quem está logado. #}
+{% import "parciais/acoes.html" as acoes %}
+
+{% macro lista_bolsa(atual="0", id="") %}
+<select class="form-select form-select-sm w-auto" name="bolsa" aria-label="Recebe bolsa" {% if id %}id="{{ id }}"{% endif %}>
+    {% for valor, texto in sim_nao_opcoes %}
+    <option value="{{ valor }}" {% if valor == atual %}selected{% endif %}>{{ texto }}</option>
+    {% endfor %}
+</select>
+{% endmacro %}
+
+{# Uma tabela de participantes + o formulário para vincular mais um.
+   campo: nome enviado ao servidor; chave: coluna com o RGA ou SIAPE. #}
+{% macro participantes(titulo, campo, chave, rotulo_chave, lista, livres, vincular, alterar, desvincular) %}
+<h2 class="h5 mt-4">{{ titulo }}</h2>
+<div class="table-responsive">
+<table class="table table-striped align-middle">
+    <thead><tr><th>Nome</th><th>{{ rotulo_chave }}</th><th>Bolsa</th><th>Ações</th></tr></thead>
+    <tbody>
+        {% for p in lista %}
+        <tr>
+            <td>{{ p.nome }}</td>
+            <td>{{ p[chave] }}</td>
+            <td>
+                <form method="post" action="{{ alterar }}" class="d-flex gap-2">
+                    <input type="hidden" name="{{ campo }}" value="{{ p[chave] }}">
+                    {{ lista_bolsa("1" if p.bolsa else "0") }}
+                    <button class="btn btn-sm btn-outline-success" type="submit">Salvar bolsa</button>
+                </form>
+            </td>
+            <td>
+                {{ acoes.com_confirmacao("desvincular-" ~ campo ~ "-" ~ loop.index, desvincular, "Desvincular",
+                    "Desvincular " ~ p.nome ~ " deste projeto?", {campo: p[chave]}) }}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">Nenhum registro</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+<form method="post" action="{{ vincular }}" class="row g-2 align-items-end">
+    <div class="col-md-6">
+        <label class="form-label" for="novo-{{ campo }}">Vincular {{ campo }}</label>
+        <select class="form-select form-select-sm" id="novo-{{ campo }}" name="{{ campo }}" required>
+            <option value="">Selecione...</option>
+            {% for valor, texto in livres %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <label class="form-label" for="bolsa-{{ campo }}">Bolsa</label>
+        {{ lista_bolsa(id="bolsa-" ~ campo) }}
+    </div>
+    <div class="col-auto"><button class="btn btn-sm btn-success" type="submit">Vincular</button></div>
+</form>
+{% endmacro %}
+
+{% set numero = projeto.numero_processo %}
+{{ participantes("Servidores colaboradores", "servidor", "siape", "SIAPE", vinculos.colaboradores, vinculos.servidores_livres,
+    url_for("vinculos.vincular_colaborador", numero=numero),
+    url_for("vinculos.alterar_bolsa_colaborador", numero=numero),
+    url_for("vinculos.desvincular_colaborador", numero=numero)) }}
+{{ participantes("Alunos participantes", "aluno", "rga", "RGA", vinculos.alunos, vinculos.alunos_livres,
+    url_for("vinculos.vincular_aluno", numero=numero),
+    url_for("vinculos.alterar_bolsa_aluno", numero=numero),
+    url_for("vinculos.desvincular_aluno", numero=numero)) }}

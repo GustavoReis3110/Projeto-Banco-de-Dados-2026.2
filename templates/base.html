@@ -20,6 +20,9 @@
         Projeto de Banco de Dados &middot; UFGD
     </footer>
 
+    {% if usuario %}{% include "parciais/modal_confirmar.html" %}{% endif %}
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% if usuario %}<script src="{{ url_for('static', filename='js/confirmar.js') }}"></script>{% endif %}
 </body>
 </html>

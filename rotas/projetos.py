@@ -1,17 +1,24 @@
 """Rotas do módulo de projetos."""
 
-import re
-
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from mysql.connector import IntegrityError
 
-from autenticacao import login_obrigatorio
+from autenticacao import login_obrigatorio, usuario_logado
+from consultas.alunos import opcoes_alunos
 from consultas.ods import listar_ods
-from consultas.projetos import buscar_projeto, buscar_projetos, inserir_projeto
+from consultas.projetos import (
+    atualizar_projeto,
+    buscar_para_edicao,
+    buscar_projeto,
+    buscar_projetos,
+    excluir_projeto,
+    inserir_projeto,
+)
 from consultas.servidores import opcoes_servidores
 from consultas.unidades import opcoes_unidades
-from erros import explicar_integridade
-from opcoes import SITUACOES, TIPOS
+from consultas.vinculos import listar_alunos_vinculados, listar_colaboradores_vinculados
+from erros import RegraVioladaError, explicar_integridade
+from opcoes import SIM_NAO, SITUACOES, TIPOS
 from rotas.inicio import PARAMETROS_BUSCA
 from validacoes import Validador, trocar_emojis
 
@@ -45,55 +52,110 @@ def detalhar(numero):
         abort(404)
     # Guarda a busca de onde a pessoa veio, para o link "Voltar à busca".
     busca = {nome: request.args[nome] for nome in PARAMETROS_BUSCA if nome in request.args}
-    return render_template("projetos/detalhe.html", projeto=projeto, busca=busca)
+    # RGA e SIAPE só são consultados quando há alguém logado.
+    vinculos = _dados_dos_vinculos(projeto["numero_processo"]) if usuario_logado() else None
+    return render_template(
+        "projetos/detalhe.html",
+        projeto=projeto,
+        busca=busca,
+        vinculos=vinculos,
+        sim_nao_opcoes=SIM_NAO,
+    )
 
 
 @projetos_bp.route("/novo", methods=["GET", "POST"])
 @login_obrigatorio
 def cadastrar():
-    servidores = opcoes_servidores()
-    unidades = opcoes_unidades()
-    lista_ods = listar_ods()
-
+    opcoes = _opcoes_do_formulario()
     if request.method == "POST":
         v = Validador(request.form)
-        projeto = _ler_projeto(v, servidores, unidades)
-        sub_areas = v.lista("sub_areas", "Subáreas", 100)
-        palavras_chave = v.lista("palavras_chave", "Palavras-chave", 45)
-        financiadores = v.lista("financiadores", "Financiadores", 100)
-        ods = _ler_ods(v, lista_ods)
-
+        projeto = _ler_projeto(v, opcoes)
+        projeto["numero_processo"] = v.codigo("numero_processo", "Número do processo", 100)
+        listas = _ler_listas(v, opcoes)
         if not v.erros:
             try:
-                inserir_projeto(projeto, sub_areas, palavras_chave, financiadores, ods)
+                inserir_projeto(projeto, **listas)
                 flash("Projeto cadastrado.", "success")
                 return redirect(
                     url_for("projetos.detalhar", numero=projeto["numero_processo"])
                 )
             except IntegrityError as erro:
-                # O nome da chave no erro diz em qual tabela houve repetição.
-                if "projeto.primary" in erro.msg.lower():
-                    duplicado = "Já existe um projeto com esse número de processo."
-                else:
-                    duplicado = "Há um item repetido nas subáreas, palavras-chave ou financiadores."
-                v.erros.append(explicar_integridade(erro, duplicado))
-        for mensagem in v.erros:
-            flash(mensagem, "danger")
-
+                v.erros.append(_explicar(erro))
+        v.mostrar_erros()
     return render_template(
         "projetos/formulario.html",
-        servidores=servidores,
-        unidades=unidades,
-        lista_ods=lista_ods,
-        situacoes=SITUACOES,
-        tipos=TIPOS,
+        valores=request.form,
+        ods_marcados=request.form.getlist("ods"),
+        **opcoes,
     )
 
 
-def _ler_projeto(v, servidores, unidades):
-    """Lê e valida os campos que vão para a tabela PROJETO."""
+@projetos_bp.route("/editar/<path:numero>", methods=["GET", "POST"])
+@login_obrigatorio
+def editar(numero):
+    valores = buscar_para_edicao(trocar_emojis(numero)) or abort(404)
+    chave = valores["numero_processo"]
+    opcoes = _opcoes_do_formulario()
+
+    if request.method == "POST":
+        v = Validador(request.form)
+        projeto = _ler_projeto(v, opcoes)
+        projeto["numero_processo"] = chave  # vem do banco, nunca do formulário
+        listas = _ler_listas(v, opcoes)
+        if not v.erros:
+            try:
+                atualizar_projeto(projeto, **listas)
+                flash("Projeto alterado.", "success")
+                return redirect(url_for("projetos.detalhar", numero=chave))
+            except RegraVioladaError as erro:
+                v.erros.append(str(erro))
+            except IntegrityError as erro:
+                v.erros.append(_explicar(erro))
+        v.mostrar_erros()
+        valores = request.form
+        ods_marcados = request.form.getlist("ods")
+    else:
+        # Transforma as listas do banco no texto separado por vírgulas.
+        completo = buscar_projeto(chave) or abort(404)
+        for nome in ("sub_areas", "palavras_chave", "financiadores"):
+            valores[nome] = ", ".join(item["valor"] for item in completo[nome])
+        ods_marcados = [str(o["id"]) for o in completo["ods"]]
+
+    return render_template(
+        "projetos/formulario.html",
+        valores=valores,
+        chave=chave,
+        ods_marcados=ods_marcados,
+        **opcoes,
+    )
+
+
+@projetos_bp.route("/excluir/<path:numero>", methods=["POST"])
+@login_obrigatorio
+def excluir(numero):
+    buscar_para_edicao(trocar_emojis(numero)) or abort(404)
+    try:
+        excluir_projeto(numero)
+        flash("Projeto excluído.", "success")
+    except IntegrityError as erro:
+        flash(explicar_integridade(erro), "danger")
+    return redirect(url_for("projetos.listar"))
+
+
+def _opcoes_do_formulario():
+    """Listas usadas para montar e para validar o formulário."""
+    return {
+        "servidores": opcoes_servidores(),
+        "unidades": opcoes_unidades(),
+        "lista_ods": listar_ods(),
+        "situacoes": SITUACOES,
+        "tipos": TIPOS,
+    }
+
+
+def _ler_projeto(v, opcoes):
+    """Lê e valida os campos da tabela PROJETO (todos menos a chave)."""
     projeto = {
-        "numero_processo": v.texto("numero_processo", "Número do processo", 100),
         "titulo": v.texto("titulo", "Título", 5000),
         "tipo": v.escolha("tipo", "Tipo", TIPOS),
         "situacao": v.escolha("situacao", "Situação", SITUACOES),
@@ -104,29 +166,52 @@ def _ler_projeto(v, servidores, unidades):
         "local": v.texto("local", "Local", 200, obrigatorio=False) or "Não informado",
         "ocorrencia": v.texto("ocorrencia", "Ocorrência", 100, obrigatorio=False)
         or "Não informado",
-        "coordenador": v.escolha("coordenador", "Coordenador", servidores),
+        "coordenador": v.escolha("coordenador", "Coordenador", opcoes["servidores"]),
         "bolsa_coordena": v.marcado("bolsa_coordena"),
-        "unidade": v.escolha("unidade", "Unidade acadêmica", unidades),
+        "unidade": v.escolha("unidade", "Unidade acadêmica", opcoes["unidades"]),
         "relevancia_regional": v.marcado("relevancia_regional"),
         "it": v.marcado("it"),
         "mpf": v.marcado("mpf"),
     }
-    numero = projeto["numero_processo"]
-    # O número vai no endereço da página, então só aceita caracteres simples.
-    if numero and not re.fullmatch(r"[A-Za-z0-9]+([./-][A-Za-z0-9]+)*", numero):
-        v.erros.append(
-            "Número do processo: use letras e números, separados por ponto, hífen ou barra."
-        )
     inicio, termino = projeto["data_inicio"], projeto["data_termino"]
     if inicio and termino and termino <= inicio:
         v.erros.append("A data de término deve ser posterior à data de início.")
     return projeto
 
 
-def _ler_ods(v, lista_ods):
-    """Lê os checkboxes de ODS, conferindo se todos existem."""
+def _ler_listas(v, opcoes):
+    """Lê os campos que vão para as tabelas multivaloradas."""
     marcados = set(request.form.getlist("ods"))
-    if not marcados <= {str(o["id"]) for o in lista_ods}:
+    if not marcados <= {str(o["id"]) for o in opcoes["lista_ods"]}:
         v.erros.append("Escolha opções válidas em ODS.")
-        return []
-    return sorted(int(id_ods) for id_ods in marcados)
+        marcados = set()
+    return {
+        "sub_areas": v.lista("sub_areas", "Subáreas", 100),
+        "palavras_chave": v.lista("palavras_chave", "Palavras-chave", 45),
+        "financiadores": v.lista("financiadores", "Financiadores", 100),
+        "ods": sorted(int(id_ods) for id_ods in marcados),
+    }
+
+
+def _dados_dos_vinculos(numero):
+    """Participantes já vinculados e quem ainda pode ser vinculado."""
+    alunos = listar_alunos_vinculados(numero)
+    colaboradores = listar_colaboradores_vinculados(numero)
+    coordenador = buscar_para_edicao(numero)["coordenador"]
+    rgas = {a["rga"] for a in alunos}
+    siapes = {c["siape"] for c in colaboradores} | {coordenador}
+    return {
+        "alunos": alunos,
+        "colaboradores": colaboradores,
+        "alunos_livres": [o for o in opcoes_alunos() if o[0] not in rgas],
+        "servidores_livres": [o for o in opcoes_servidores() if o[0] not in siapes],
+    }
+
+
+def _explicar(erro):
+    # O nome da chave no erro diz em qual tabela houve repetição.
+    if "projeto.primary" in erro.msg.lower():
+        duplicado = "Já existe um projeto com esse número de processo."
+    else:
+        duplicado = "Há um item repetido nas subáreas, palavras-chave ou financiadores."
+    return explicar_integridade(erro, duplicado)

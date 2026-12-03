@@ -35,7 +35,12 @@ def login_obrigatorio(rota):
     def rota_protegida(*args, **kwargs):
         if usuario_logado() is None:
             flash("Faça login para acessar esta página.", "warning")
-            return redirect(url_for("login.entrar", proximo=request.path))
+            # Depois do login, volta à página pedida. Ações como excluir só
+            # aceitam POST, então não há página para onde voltar.
+            tem_pagina = "GET" in request.url_rule.methods
+            return redirect(
+                url_for("login.entrar", proximo=request.path if tem_pagina else None)
+            )
         return rota(*args, **kwargs)
 
     return rota_protegida

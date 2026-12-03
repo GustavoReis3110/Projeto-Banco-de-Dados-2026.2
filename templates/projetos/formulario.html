@@ -1,19 +1,23 @@
 {% extends "base.html" %}
 {% import "parciais/campos.html" as campos with context %}
 
-{% block titulo %}Novo projeto{% endblock %}
+{% block titulo %}{{ "Editar projeto" if chave else "Novo projeto" }}{% endblock %}
 
 {% block conteudo %}
-<h1>Novo projeto</h1>
+<h1>{{ "Editar projeto" if chave else "Novo projeto" }}</h1>
 <p class="text-muted">Campos com * são obrigatórios.</p>
 <form method="post" class="row g-3">
+    {% if chave %}
+    {{ campos.fixo("Número do processo", chave, largura="col-md-4") }}
+    {% else %}
     {{ campos.texto("numero_processo", "Número do processo", 100, ajuda="Ex.: PBD-2026-008", largura="col-md-4") }}
+    {% endif %}
     {{ campos.selecao("tipo", "Tipo", tipos, largura="col-md-4") }}
     {{ campos.selecao("situacao", "Situação", situacoes, largura="col-md-4") }}
 
     <div class="col-12">
         <label class="form-label" for="titulo">Título *</label>
-        <textarea class="form-control" id="titulo" name="titulo" rows="2" maxlength="5000" required>{{ request.form.get("titulo", "") }}</textarea>
+        <textarea class="form-control" id="titulo" name="titulo" rows="2" maxlength="5000" required>{{ valores.get("titulo") or "" }}</textarea>
     </div>
 
     {{ campos.texto("data_inicio", "Data de início", none, tipo="date") }}
@@ -42,7 +46,7 @@
         {% for o in lista_ods %}
         <div class="form-check">
             <input class="form-check-input" type="checkbox" name="ods" id="ods{{ o.id }}" value="{{ o.id }}"
-                   {% if o.id | string in request.form.getlist("ods") %}checked{% endif %}>
+                   {% if o.id | string in ods_marcados %}checked{% endif %}>
             <label class="form-check-label" for="ods{{ o.id }}">{{ o.id }} - {{ o.descricao }}</label>
         </div>
         {% endfor %}

@@ -1,0 +1,3 @@
+# Só para quem desenvolve: tudo do site + a ferramenta de testes.
+-r requirements.txt
+pytest==9.2.0

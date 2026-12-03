@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "parciais/acoes.html" as acoes %}
 
 {% block titulo %}Alunos{% endblock %}
 
@@ -13,7 +14,7 @@
         <tr>
             <th>Nome</th>
             <th>RGA</th><th>CPF</th>
-            <th>Projetos</th><th>Bolsista</th>
+            <th>Projetos</th><th>Bolsista</th><th>Ações</th>
         </tr>
     </thead>
     <tbody>
@@ -27,6 +28,10 @@
                 {% else %}Nenhum{% endfor %}
             </td>
             <td>{{ a.bolsista | sim_nao }}</td>
+            <td class="text-nowrap">
+                {{ acoes.editar_excluir("excluir-" ~ loop.index, url_for("alunos.editar", rga=a.rga),
+                    url_for("alunos.excluir", rga=a.rga), "Excluir o aluno " ~ a.nome ~ "?") }}
+            </td>
         </tr>
         {% else %}
         <tr><td colspan="9">Nenhum registro encontrado.</td></tr>

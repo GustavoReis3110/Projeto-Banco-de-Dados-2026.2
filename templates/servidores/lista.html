@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "parciais/acoes.html" as acoes %}
 
 {% block titulo %}Servidores{% endblock %}
 
@@ -13,7 +14,7 @@
         <tr>
             <th>Nome</th>
             <th>SIAPE</th>
-            <th>Categoria</th><th>Unidade</th><th>Projetos</th>
+            <th>Categoria</th><th>Unidade</th><th>Projetos</th><th>Ações</th>
         </tr>
     </thead>
     <tbody>
@@ -27,6 +28,10 @@
                 {% for p in s.projetos %}
                 <div><a href="{{ url_for('projetos.detalhar', numero=p.numero_processo) }}">{{ p.titulo }}</a> ({{ p.papel }})</div>
                 {% else %}Nenhum{% endfor %}
+            </td>
+            <td class="text-nowrap">
+                {{ acoes.editar_excluir("excluir-" ~ loop.index, url_for("servidores.editar", siape=s.siape),
+                    url_for("servidores.excluir", siape=s.siape), "Excluir o servidor " ~ s.nome ~ "?") }}
             </td>
         </tr>
         {% else %}

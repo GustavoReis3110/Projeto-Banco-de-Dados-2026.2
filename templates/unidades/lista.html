@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "parciais/acoes.html" as acoes %}
 
 {% block titulo %}Unidades Acadêmicas{% endblock %}
 
@@ -11,7 +12,7 @@
 <table class="table table-striped align-middle">
     <thead>
         <tr>
-            <th>Sigla</th><th>Nome</th><th>Projetos</th>
+            <th>Sigla</th><th>Nome</th><th>Projetos</th><th>Ações</th>
         </tr>
     </thead>
     <tbody>
@@ -20,6 +21,10 @@
             <td>{{ u.sigla }}</td>
             <td>{{ u.nome }}</td>
             <td><a href="{{ url_for('projetos.listar', unidade=u.sigla) }}">{{ u.quantidade_projetos }}</a></td>
+            <td class="text-nowrap">
+                {{ acoes.editar_excluir("excluir-" ~ loop.index, url_for("unidades.editar", sigla=u.sigla),
+                    url_for("unidades.excluir", sigla=u.sigla), "Excluir a unidade " ~ u.nome ~ "?") }}
+            </td>
         </tr>
         {% else %}
         <tr><td colspan="9">Nenhum registro encontrado.</td></tr>

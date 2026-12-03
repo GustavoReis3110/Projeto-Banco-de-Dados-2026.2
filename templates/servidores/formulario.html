@@ -1,14 +1,18 @@
 {% extends "base.html" %}
 {% import "parciais/campos.html" as campos with context %}
 
-{% block titulo %}Novo servidor{% endblock %}
+{% block titulo %}{{ "Editar servidor" if chave else "Novo servidor" }}{% endblock %}
 
 {% block conteudo %}
-<h1>Novo servidor</h1>
+<h1>{{ "Editar servidor" if chave else "Novo servidor" }}</h1>
 <p class="text-muted">Campos com * são obrigatórios.</p>
 <form method="post" class="row g-3">
     {{ campos.texto("nome", "Nome", 150) }}
+    {% if chave %}
+    {{ campos.fixo("SIAPE", chave) }}
+    {% else %}
     {{ campos.texto("siape", "SIAPE", 10, ajuda="7 dígitos") }}
+    {% endif %}
     {{ campos.selecao("categoria", "Categoria", categorias, largura="col-md-4") }}
     {{ campos.selecao("sexo", "Sexo", sexos, largura="col-md-4") }}
     {{ campos.selecao("unidade", "Unidade acadêmica", unidades, largura="col-md-4") }}

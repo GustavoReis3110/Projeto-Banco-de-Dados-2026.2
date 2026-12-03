@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 {% import "parciais/campos.html" as campos with context %}
 
-{% block titulo %}Novo aluno{% endblock %}
+{% block titulo %}{{ "Editar aluno" if chave else "Novo aluno" }}{% endblock %}
 
 {% block conteudo %}
-<h1>Novo aluno</h1>
+<h1>{{ "Editar aluno" if chave else "Novo aluno" }}</h1>
 <p class="text-muted">Campos com * são obrigatórios.</p>
 <form method="post" class="row g-3">
     {{ campos.texto("nome", "Nome", 150) }}
     {{ campos.selecao("sexo", "Sexo", sexos) }}
+    {% if chave %}
+    {{ campos.fixo("RGA", chave) }}
+    {% else %}
     {{ campos.texto("rga", "RGA", 20, ajuda="14 dígitos") }}
+    {% endif %}
     {{ campos.texto("cpf", "CPF", 14, ajuda="11 dígitos") }}
     {{ campos.botoes(url_for("alunos.listar")) }}
 </form>

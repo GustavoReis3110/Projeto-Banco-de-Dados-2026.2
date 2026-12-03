@@ -17,12 +17,23 @@ MENSAGENS_BANCO = {
 MENSAGEM_PADRAO = "Ocorreu um problema ao acessar o banco de dados."
 
 
-def explicar_integridade(erro, mensagem_duplicado):
-    """Explica por que o banco recusou um INSERT (chave repetida ou inexistente)."""
+class RegraVioladaError(Exception):
+    """Uma regra do sistema impediu a operação. A mensagem é mostrada na tela."""
+
+
+def contagem(quantidade, singular, plural):
+    """contagem(1, "projeto", "projetos") -> "1 projeto"."""
+    return f"{quantidade} {singular if quantidade == 1 else plural}"
+
+
+def explicar_integridade(erro, mensagem_duplicado=""):
+    """Explica por que o banco recusou a operação (chave repetida, inexistente ou em uso)."""
     if erro.errno == errorcode.ER_DUP_ENTRY:
         return mensagem_duplicado
     if erro.errno == errorcode.ER_NO_REFERENCED_ROW_2:
         return "Um dos itens escolhidos não existe mais. Confira as listas."
+    if erro.errno == errorcode.ER_ROW_IS_REFERENCED_2:
+        return "Não é possível excluir: este registro ainda está em uso."
     return "O banco recusou os dados. Confira o formulário."
 
 
@@ -36,6 +47,8 @@ def registrar_erros(app):
         mensagem = MENSAGENS_BANCO.get(erro.errno, MENSAGEM_PADRAO)
         return render_template("erros/banco.html", mensagem=mensagem), 503
 
+    # 405: alguém abriu pelo endereço uma ação que só aceita POST (ex.: excluir).
+    @app.errorhandler(405)
     @app.errorhandler(404)
     def pagina_nao_encontrada(erro):
-        return render_template("erros/404.html"), 404
+        return render_template("erros/404.html"), erro.code

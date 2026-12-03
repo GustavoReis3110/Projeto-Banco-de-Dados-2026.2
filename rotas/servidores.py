@@ -1,12 +1,18 @@
 """Rotas do módulo de servidores."""
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from mysql.connector import IntegrityError
 
 from autenticacao import login_obrigatorio
-from consultas.servidores import inserir_servidor, listar_servidores
+from consultas.servidores import (
+    atualizar_servidor,
+    buscar_servidor,
+    excluir_servidor,
+    inserir_servidor,
+    listar_servidores,
+)
 from consultas.unidades import opcoes_unidades
-from erros import explicar_integridade
+from erros import RegraVioladaError, explicar_integridade
 from opcoes import CATEGORIAS, SEXOS
 from validacoes import Validador
 
@@ -25,13 +31,8 @@ def cadastrar():
     unidades = opcoes_unidades()
     if request.method == "POST":
         v = Validador(request.form)
-        servidor = {
-            "nome": v.texto("nome", "Nome", 150),
-            "siape": v.digitos("siape", "SIAPE", 7),
-            "categoria": v.escolha("categoria", "Categoria", CATEGORIAS),
-            "sexo": v.escolha("sexo", "Sexo", SEXOS),
-            "unidade": v.escolha("unidade", "Unidade acadêmica", unidades),
-        }
+        servidor = _ler_servidor(v, unidades)
+        servidor["siape"] = v.digitos("siape", "SIAPE", 7)
         if not v.erros:
             try:
                 inserir_servidor(servidor)
@@ -41,8 +42,62 @@ def cadastrar():
                 v.erros.append(
                     explicar_integridade(erro, "Já existe um servidor com esse SIAPE.")
                 )
-        for mensagem in v.erros:
-            flash(mensagem, "danger")
+        v.mostrar_erros()
+    return _mostrar_formulario(unidades, request.form)
+
+
+@servidores_bp.route("/editar/<siape>", methods=["GET", "POST"])
+@login_obrigatorio
+def editar(siape):
+    valores = buscar_servidor(siape) or abort(404)
+    chave = valores["siape"]
+    unidades = opcoes_unidades()
+    if request.method == "POST":
+        v = Validador(request.form)
+        servidor = _ler_servidor(v, unidades)
+        servidor["siape"] = chave  # vem do banco, nunca do formulário
+        if not v.erros:
+            try:
+                atualizar_servidor(servidor)
+                flash("Servidor alterado.", "success")
+                return redirect(url_for("servidores.listar"))
+            except IntegrityError as erro:
+                v.erros.append(explicar_integridade(erro))
+        v.mostrar_erros()
+        valores = request.form
+    return _mostrar_formulario(unidades, valores, chave)
+
+
+@servidores_bp.route("/excluir/<siape>", methods=["POST"])
+@login_obrigatorio
+def excluir(siape):
+    buscar_servidor(siape) or abort(404)
+    try:
+        excluir_servidor(siape)
+        flash("Servidor excluído.", "success")
+    except RegraVioladaError as erro:
+        flash(str(erro), "danger")
+    except IntegrityError as erro:
+        flash(explicar_integridade(erro), "danger")
+    return redirect(url_for("servidores.listar"))
+
+
+def _ler_servidor(v, unidades):
+    """Campos comuns ao cadastro e à edição (todos menos a chave)."""
+    return {
+        "nome": v.texto("nome", "Nome", 150),
+        "categoria": v.escolha("categoria", "Categoria", CATEGORIAS),
+        "sexo": v.escolha("sexo", "Sexo", SEXOS),
+        "unidade": v.escolha("unidade", "Unidade acadêmica", unidades),
+    }
+
+
+def _mostrar_formulario(unidades, valores, chave=None):
     return render_template(
-        "servidores/formulario.html", sexos=SEXOS, categorias=CATEGORIAS, unidades=unidades
+        "servidores/formulario.html",
+        valores=valores,
+        chave=chave,
+        sexos=SEXOS,
+        categorias=CATEGORIAS,
+        unidades=unidades,
     )

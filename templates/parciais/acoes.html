@@ -1,0 +1,14 @@
+{# Botão que só envia o formulário (por POST) depois da confirmação no modal. #}
+{% macro com_confirmacao(id, acao, texto, mensagem, campos={}) %}
+<form method="post" action="{{ acao }}" id="{{ id }}" class="d-inline">
+    {% for nome, valor in campos.items() %}<input type="hidden" name="{{ nome }}" value="{{ valor }}">{% endfor %}
+    <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#modal-confirmar"
+            data-formulario="{{ id }}" data-mensagem="{{ mensagem }}">{{ texto }}</button>
+</form>
+{% endmacro %}
+
+{# Par Editar + Excluir das listas #}
+{% macro editar_excluir(id, editar, excluir, mensagem) %}
+<a class="btn btn-sm btn-outline-success" href="{{ editar }}">Editar</a>
+{{ com_confirmacao(id, excluir, "Excluir", mensagem) }}
+{% endmacro %}

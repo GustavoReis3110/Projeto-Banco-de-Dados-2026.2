@@ -4,6 +4,8 @@ import re
 import unicodedata
 from datetime import date
 
+from flask import flash
+
 
 class Validador:
     """Lê os campos de um formulário e junta as mensagens de erro em "erros"."""
@@ -12,12 +14,26 @@ class Validador:
         self.formulario = formulario
         self.erros = []
 
+    def mostrar_erros(self):
+        """Envia as mensagens de erro para a tela."""
+        for mensagem in self.erros:
+            flash(mensagem, "danger")
+
     def texto(self, campo, rotulo, maximo, obrigatorio=True):
         """Lê um texto, sem espaços nas pontas, conferindo o tamanho."""
         valor = self.formulario.get(campo, "").strip()
         if not valor and obrigatorio:
             self.erros.append(f"O campo {rotulo} é obrigatório.")
         self._conferir_texto(valor, rotulo, maximo)
+        return valor
+
+    def codigo(self, campo, rotulo, maximo):
+        """Lê um código que vai no endereço da página: só caracteres simples."""
+        valor = self.texto(campo, rotulo, maximo)
+        if valor and not re.fullmatch(r"[A-Za-z0-9]+([./-][A-Za-z0-9]+)*", valor):
+            self.erros.append(
+                f"{rotulo}: use letras sem acento e números, separados por ponto, hífen ou barra."
+            )
         return valor
 
     def digitos(self, campo, rotulo, quantidade):
