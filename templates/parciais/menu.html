@@ -4,7 +4,6 @@
     ("alunos", "Alunos"),
     ("servidores", "Servidores"),
     ("unidades", "Unidades"),
-    ("ods", "ODS"),
 ] %}
 {# O detalhe do projeto é público, então não marca "Gerenciar" como ativo. #}
 {% set gerenciando = request.blueprint in modulos | map(attribute=0) | list and request.endpoint != "projetos.detalhar" %}

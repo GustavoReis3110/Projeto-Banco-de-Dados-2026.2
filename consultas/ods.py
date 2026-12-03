@@ -4,13 +4,5 @@ from db import consultar
 
 
 def listar_ods():
-    return consultar(
-        """
-        SELECT o.id, o.descricao,
-               COUNT(op.PROJETO_numero_processo) AS quantidade_projetos
-        FROM ODS o
-        LEFT JOIN ODS_has_PROJETO op ON op.ODS_id = o.id
-        GROUP BY o.id, o.descricao
-        ORDER BY o.id
-        """
-    )
+    """ODS para o filtro da busca e para o formulário de projeto."""
+    return consultar("SELECT id, descricao FROM ODS ORDER BY id")

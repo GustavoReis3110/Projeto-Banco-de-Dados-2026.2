@@ -3,7 +3,6 @@
 from rotas.alunos import alunos_bp
 from rotas.inicio import inicio_bp
 from rotas.login import login_bp
-from rotas.ods import ods_bp
 from rotas.projetos import projetos_bp
 from rotas.servidores import servidores_bp
 from rotas.unidades import unidades_bp
@@ -17,4 +16,3 @@ def registrar_rotas(app):
     app.register_blueprint(alunos_bp, url_prefix="/alunos")
     app.register_blueprint(servidores_bp, url_prefix="/servidores")
     app.register_blueprint(unidades_bp, url_prefix="/unidades")
-    app.register_blueprint(ods_bp, url_prefix="/ods")
