@@ -1,6 +1,6 @@
-"""Comandos SQL da tabela ODS."""
+"""Comandos SQL da tabela ODS (só leitura: os 17 ODS vêm do 03_ods_completo.sql)."""
 
-from db import consultar, transacao
+from db import consultar
 
 
 def listar_ods():
@@ -14,10 +14,3 @@ def listar_ods():
         ORDER BY o.id
         """
     )
-
-
-def inserir_ods(id_ods, descricao):
-    with transacao() as cursor:
-        cursor.execute(
-            "INSERT INTO ODS (id, descricao) VALUES (%s, %s)", (id_ods, descricao)
-        )

@@ -9,7 +9,6 @@ SITUACOES = [(s, s) for s in ("Em andamento", "Deve relatório", "Concluído")]
 MODOS_BUSCA = [
     ("titulo", "Título"),
     ("numero", "Número do processo"),
-    ("coordenador", "Coordenador"),
-    ("colaborador", "Colaborador"),
+    ("servidor", "Servidor (coordenador ou colaborador)"),
     ("aluno", "Aluno participante"),
 ]

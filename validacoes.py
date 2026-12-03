@@ -29,13 +29,6 @@ class Validador:
             self.erros.append(f"O campo {rotulo} deve ter {quantidade} dígitos.")
         return valor
 
-    def inteiro(self, campo, rotulo, minimo, maximo):
-        valor = self.formulario.get(campo, "").strip()
-        if re.fullmatch(r"[0-9]{1,4}", valor) and minimo <= int(valor) <= maximo:
-            return int(valor)
-        self.erros.append(f"O campo {rotulo} deve ser um número de {minimo} a {maximo}.")
-        return None
-
     def escolha(self, campo, rotulo, opcoes):
         """Lê uma lista de seleção; só aceita valores que estão na lista."""
         valor = self.formulario.get(campo, "")

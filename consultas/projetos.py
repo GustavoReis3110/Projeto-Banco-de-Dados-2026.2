@@ -12,15 +12,16 @@ from db import consultar, consultar_um, transacao
 CONDICAO_POR_MODO = {
     "titulo": "p.titulo LIKE %(termo)s",
     "numero": "p.numero_processo LIKE %(termo)s",
-    "coordenador": "s.nome LIKE %(termo)s",
+    # s é o coordenador (vem do JOIN); c é um colaborador. Os parênteses fazem o
+    # OR valer só aqui dentro, sem se misturar com o AND dos filtros.
     # EXISTS pergunta: "existe alguma linha que liga este projeto a essa pessoa?"
     # Assim o projeto aparece uma vez só, mesmo que várias pessoas combinem.
-    "colaborador": """EXISTS (
+    "servidor": """(s.nome LIKE %(termo)s OR EXISTS (
         SELECT 1
         FROM SERVIDOR_has_PROJETO sp
         JOIN SERVIDOR c ON c.siape = sp.SERVIDOR_siape
         WHERE sp.PROJETO_numero_processo = p.numero_processo
-          AND c.nome LIKE %(termo)s)""",
+          AND c.nome LIKE %(termo)s))""",
     "aluno": """EXISTS (
         SELECT 1
         FROM ALUNO_has_PROJETO ap
