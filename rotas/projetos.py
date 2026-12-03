@@ -7,35 +7,32 @@ from mysql.connector import IntegrityError
 
 from autenticacao import login_obrigatorio
 from consultas.ods import listar_ods
-from consultas.projetos import (
-    buscar_projeto,
-    inserir_projeto,
-    listar_projetos,
-    listar_situacoes,
-)
+from consultas.projetos import buscar_projeto, buscar_projetos, inserir_projeto
 from consultas.servidores import opcoes_servidores
 from consultas.unidades import opcoes_unidades
 from erros import explicar_integridade
 from opcoes import SITUACOES, TIPOS
+from rotas.inicio import PARAMETROS_BUSCA
 from validacoes import Validador, trocar_emojis
 
 projetos_bp = Blueprint("projetos", __name__)
 
 
 @projetos_bp.route("/")
+@login_obrigatorio
 def listar():
-    # Os filtros vêm no endereço: /projetos/?situacao=...&unidade=...&busca=...
+    # Os filtros vêm no endereço: /projetos/?situacao=...&unidade=...&termo=...
     # "or None": um filtro vazio vira None, que a consulta ignora.
     filtros = {
         "situacao": trocar_emojis(request.args.get("situacao", "")) or None,
         "unidade": trocar_emojis(request.args.get("unidade", "")) or None,
-        "busca": trocar_emojis(request.args.get("busca", "").strip()) or None,
+        "termo": trocar_emojis(request.args.get("termo", "").strip()) or None,
     }
     return render_template(
         "projetos/lista.html",
-        projetos=listar_projetos(**filtros),
+        projetos=buscar_projetos(**filtros),
         filtros=filtros,
-        situacoes=listar_situacoes(),
+        situacoes=SITUACOES,
         unidades=opcoes_unidades(),
     )
 
@@ -46,7 +43,9 @@ def detalhar(numero):
     projeto = buscar_projeto(trocar_emojis(numero))
     if projeto is None:
         abort(404)
-    return render_template("projetos/detalhe.html", projeto=projeto)
+    # Guarda a busca de onde a pessoa veio, para o link "Voltar à busca".
+    busca = {nome: request.args[nome] for nome in PARAMETROS_BUSCA if nome in request.args}
+    return render_template("projetos/detalhe.html", projeto=projeto, busca=busca)
 
 
 @projetos_bp.route("/novo", methods=["GET", "POST"])

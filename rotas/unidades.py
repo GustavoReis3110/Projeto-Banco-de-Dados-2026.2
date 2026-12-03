@@ -12,6 +12,7 @@ unidades_bp = Blueprint("unidades", __name__)
 
 
 @unidades_bp.route("/")
+@login_obrigatorio
 def listar():
     return render_template("unidades/lista.html", unidades=listar_unidades())
 

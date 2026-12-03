@@ -5,20 +5,18 @@
 {% block conteudo %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1>Projetos</h1>
-    {% if usuario %}
     <a class="btn btn-success" href="{{ url_for('projetos.cadastrar') }}">Novo projeto</a>
-    {% endif %}
 </div>
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-4">
-        <input class="form-control" type="search" name="busca" aria-label="Buscar por título"
-               placeholder="Buscar por título" value="{{ filtros.busca or '' }}">
+        <input class="form-control" type="search" name="termo" aria-label="Buscar por título"
+               placeholder="Buscar por título" value="{{ filtros.termo or '' }}">
     </div>
     <div class="col-md-3">
         <select class="form-select" name="situacao" aria-label="Situação">
             <option value="">Todas as situações</option>
-            {% for s in situacoes %}
-            <option {% if filtros.situacao == s %}selected{% endif %}>{{ s }}</option>
+            {% for s, texto in situacoes %}
+            <option value="{{ s }}" {% if filtros.situacao == s %}selected{% endif %}>{{ texto }}</option>
             {% endfor %}
         </select>
     </div>

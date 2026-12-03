@@ -5,17 +5,14 @@
 {% block conteudo %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1>Servidores</h1>
-    {% if usuario %}
     <a class="btn btn-success" href="{{ url_for('servidores.cadastrar') }}">Novo servidor</a>
-    {% endif %}
 </div>
 <div class="table-responsive">
 <table class="table table-striped align-middle">
     <thead>
         <tr>
             <th>Nome</th>
-            {# SIAPE só para quem está logado #}
-            {% if usuario %}<th>SIAPE</th>{% endif %}
+            <th>SIAPE</th>
             <th>Categoria</th><th>Unidade</th><th>Projetos</th>
         </tr>
     </thead>
@@ -23,7 +20,7 @@
         {% for s in servidores %}
         <tr>
             <td>{{ s.nome }}</td>
-            {% if usuario %}<td>{{ s.siape }}</td>{% endif %}
+            <td>{{ s.siape }}</td>
             <td>{{ s.categoria }}</td>
             <td>{{ s.unidade }}</td>
             <td>

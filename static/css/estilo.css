@@ -1,6 +1,33 @@
 /* Ajustes próprios do site; o restante do visual vem do Bootstrap. */
 .numero-total {
-    font-size: 3rem;
+    font-size: 2rem;
     font-weight: bold;
     color: #198754;
+}
+
+/* Filtro ativo, clicável para remover */
+.chip {
+    font-size: 0.9rem;
+    font-weight: normal;
+    text-decoration: none;
+    white-space: normal;
+}
+
+.chip:hover {
+    border-color: #198754 !important;
+}
+
+/* Painel de filtros em verde (o padrão do Bootstrap é azul) */
+.accordion-button:not(.collapsed) {
+    color: #146c43;
+    background-color: #d1e7dd;
+}
+
+.form-check-input:checked {
+    background-color: #198754;
+    border-color: #198754;
+}
+
+.cartao-projeto:hover {
+    border-color: #198754;
 }

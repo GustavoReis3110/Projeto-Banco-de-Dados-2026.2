@@ -9,7 +9,7 @@
 {% endmacro %}
 
 {% block conteudo %}
-<a href="{{ url_for('projetos.listar') }}">&larr; Voltar à lista</a>
+<a href="{{ url_for('inicio.pagina_inicial', **busca) }}">&larr; Voltar à busca</a>
 <h1 class="h3 mt-2">{{ projeto.titulo }}</h1>
 
 <table class="table">
@@ -32,7 +32,6 @@
         ] %}
         <tr><th class="w-25">{{ rotulo }}</th><td>{{ valor }}</td></tr>
         {% endfor %}
-        {% if usuario %}<tr><th>SIAPE do coordenador</th><td>{{ projeto.coordenador_siape }}</td></tr>{% endif %}
         <tr><th>Subáreas</th><td>{{ itens(projeto.sub_areas) }}</td></tr>
         <tr><th>Palavras-chave</th><td>{{ itens(projeto.palavras_chave) }}</td></tr>
         <tr><th>Financiadores</th><td>{{ itens(projeto.financiadores) }}</td></tr>
@@ -45,21 +44,21 @@
 
 <h2 class="h5">Servidores colaboradores</h2>
 <table class="table table-striped">
-    <thead><tr><th>Nome</th>{% if usuario %}<th>SIAPE</th>{% endif %}<th>Categoria</th><th>Bolsa</th></tr></thead>
+    <thead><tr><th>Nome</th><th>Categoria</th><th>Bolsa</th></tr></thead>
     <tbody>
         {% for s in projeto.colaboradores %}
-        <tr><td>{{ s.nome }}</td>{% if usuario %}<td>{{ s.siape }}</td>{% endif %}<td>{{ s.categoria }}</td><td>{{ s.bolsa | sim_nao }}</td></tr>
-        {% else %}<tr><td colspan="4">Nenhum registro</td></tr>{% endfor %}
+        <tr><td>{{ s.nome }}</td><td>{{ s.categoria }}</td><td>{{ s.bolsa | sim_nao }}</td></tr>
+        {% else %}<tr><td colspan="3">Nenhum registro</td></tr>{% endfor %}
     </tbody>
 </table>
 
 <h2 class="h5">Alunos participantes</h2>
 <table class="table table-striped">
-    <thead><tr><th>Nome</th>{% if usuario %}<th>RGA</th><th>CPF</th>{% endif %}<th>Bolsa</th></tr></thead>
+    <thead><tr><th>Nome</th><th>Bolsa</th></tr></thead>
     <tbody>
         {% for a in projeto.alunos %}
-        <tr><td>{{ a.nome }}</td>{% if usuario %}<td>{{ a.rga }}</td><td>{{ a.cpf }}</td>{% endif %}<td>{{ a.bolsa | sim_nao }}</td></tr>
-        {% else %}<tr><td colspan="4">Nenhum registro</td></tr>{% endfor %}
+        <tr><td>{{ a.nome }}</td><td>{{ a.bolsa | sim_nao }}</td></tr>
+        {% else %}<tr><td colspan="2">Nenhum registro</td></tr>{% endfor %}
     </tbody>
 </table>
 {% endblock %}

@@ -1,12 +1,13 @@
-{# Cada item: (nome do blueprint, rota, texto). Novo módulo = nova linha aqui. #}
-{% set itens = [
-    ("inicio", "inicio.pagina_inicial", "Início"),
-    ("projetos", "projetos.listar", "Projetos"),
-    ("alunos", "alunos.listar", "Alunos"),
-    ("servidores", "servidores.listar", "Servidores"),
-    ("unidades", "unidades.listar", "Unidades"),
-    ("ods", "ods.listar", "ODS"),
+{# Módulos da área administrativa: (blueprint, texto). Novo módulo = nova linha. #}
+{% set modulos = [
+    ("projetos", "Projetos"),
+    ("alunos", "Alunos"),
+    ("servidores", "Servidores"),
+    ("unidades", "Unidades"),
+    ("ods", "ODS"),
 ] %}
+{# O detalhe do projeto é público, então não marca "Gerenciar" como ativo. #}
+{% set gerenciando = request.blueprint in modulos | map(attribute=0) | list and request.endpoint != "projetos.detalhar" %}
 <nav class="navbar navbar-expand-lg navbar-dark bg-success">
     <div class="container">
         <a class="navbar-brand" href="{{ url_for('inicio.pagina_inicial') }}">Projetos UFGD</a>
@@ -15,24 +16,34 @@
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="menu">
-            <ul class="navbar-nav ms-auto">
-                {% for modulo, rota, texto in itens %}
+            <ul class="navbar-nav ms-auto align-items-lg-center">
                 <li class="nav-item">
-                    <a class="nav-link {% if request.blueprint == modulo %}active{% endif %}"
-                       href="{{ url_for(rota) }}">{{ texto }}</a>
+                    <a class="nav-link {% if request.blueprint == 'inicio' %}active{% endif %}"
+                       href="{{ url_for('inicio.pagina_inicial') }}">Início</a>
                 </li>
-                {% endfor %}
-            </ul>
-            <div class="d-flex align-items-center ms-lg-3">
                 {% if usuario %}
-                <span class="navbar-text me-2">Olá, {{ usuario.nome }}</span>
-                <form method="post" action="{{ url_for('login.sair') }}">
-                    <button class="btn btn-sm btn-outline-light" type="submit">Sair</button>
-                </form>
+                <li class="nav-item dropdown">
+                    <button class="nav-link dropdown-toggle {% if gerenciando %}active{% endif %}" type="button"
+                            data-bs-toggle="dropdown" aria-expanded="false">Gerenciar</button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        {% for modulo, texto in modulos %}
+                        <li><a class="dropdown-item" href="{{ url_for(modulo ~ '.listar') }}">{{ texto }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </li>
+                <li class="nav-item"><span class="navbar-text mx-lg-2">Olá, {{ usuario.nome }}</span></li>
+                <li class="nav-item">
+                    <form method="post" action="{{ url_for('login.sair') }}">
+                        <button class="btn btn-sm btn-outline-light" type="submit">Sair</button>
+                    </form>
+                </li>
                 {% else %}
-                <a class="btn btn-sm btn-outline-light" href="{{ url_for('login.entrar') }}">Entrar</a>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.blueprint == 'login' %}active{% endif %}"
+                       href="{{ url_for('login.entrar') }}">Entrar</a>
+                </li>
                 {% endif %}
-            </div>
+            </ul>
         </div>
     </div>
 </nav>

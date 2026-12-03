@@ -7,26 +7,67 @@ PBD_N2_consultas_Emilly.ipynb.
 from db import consultar, consultar_um, transacao
 
 
-def listar_projetos(situacao=None, unidade=None, busca=None):
-    """Lista os projetos. Filtro com valor None é ignorado.
+# Cada modo de busca tem um trecho fixo de SQL. O usuário só escolhe QUAL usar:
+# o que ele digita entra sempre como parâmetro (%(termo)s), nunca no SQL.
+CONDICAO_POR_MODO = {
+    "titulo": "p.titulo LIKE %(termo)s",
+    "numero": "p.numero_processo LIKE %(termo)s",
+    "coordenador": "s.nome LIKE %(termo)s",
+    # EXISTS pergunta: "existe alguma linha que liga este projeto a essa pessoa?"
+    # Assim o projeto aparece uma vez só, mesmo que várias pessoas combinem.
+    "colaborador": """EXISTS (
+        SELECT 1
+        FROM SERVIDOR_has_PROJETO sp
+        JOIN SERVIDOR c ON c.siape = sp.SERVIDOR_siape
+        WHERE sp.PROJETO_numero_processo = p.numero_processo
+          AND c.nome LIKE %(termo)s)""",
+    "aluno": """EXISTS (
+        SELECT 1
+        FROM ALUNO_has_PROJETO ap
+        JOIN ALUNO a ON a.rga = ap.ALUNO_rga
+        WHERE ap.PROJETO_numero_processo = p.numero_processo
+          AND a.nome LIKE %(termo)s)""",
+}
 
-    (%s IS NULL OR campo = %s): sem filtro, a primeira parte é verdadeira e
-    nada é filtrado. Por isso cada valor aparece duas vezes.
+CONDICAO_POR_FILTRO = {
+    "unidade": "p.UNIDADE_ACADEMICA_sigla = %(unidade)s",
+    "situacao": "p.situacao = %(situacao)s",
+    "tipo": "p.tipo = %(tipo)s",
+    "ods": """EXISTS (
+        SELECT 1
+        FROM ODS_has_PROJETO op
+        WHERE op.PROJETO_numero_processo = p.numero_processo
+          AND op.ODS_id = %(ods)s)""",
+}
+
+
+def buscar_projetos(modo="titulo", termo=None, **filtros):
+    """Lista os projetos que atendem à busca E a todos os filtros.
+
+    Só entram no WHERE as condições usadas; sem nenhuma, vêm todos os projetos.
     """
-    padrao = _padrao_like(busca) if busca else None
+    condicoes = []
+    valores = {}
+    if termo:
+        condicoes.append(CONDICAO_POR_MODO[modo])
+        valores["termo"] = _padrao_like(termo)
+    for nome, valor in filtros.items():
+        if valor:
+            condicoes.append(CONDICAO_POR_FILTRO[nome])
+            valores[nome] = valor
+
+    onde = "WHERE " + " AND ".join(condicoes) if condicoes else ""
     return consultar(
-        """
+        f"""
         SELECT p.numero_processo, p.titulo, p.situacao, p.tipo,
-               s.nome AS coordenador, u.sigla AS unidade
+               s.nome AS coordenador, u.sigla AS unidade, u.nome AS unidade_nome
         FROM PROJETO p
         JOIN SERVIDOR s          ON p.SERVIDOR_siape = s.siape
         JOIN UNIDADE_ACADEMICA u ON p.UNIDADE_ACADEMICA_sigla = u.sigla
-        WHERE (%s IS NULL OR p.situacao = %s)
-          AND (%s IS NULL OR u.sigla = %s)
-          AND (%s IS NULL OR p.titulo LIKE %s)
-        ORDER BY p.data_inicio DESC
+        {onde}
+        ORDER BY p.data_inicio DESC, p.numero_processo
         """,
-        (situacao, situacao, unidade, unidade, padrao, padrao),
+        valores,
     )
 
 
@@ -37,22 +78,20 @@ def _padrao_like(busca):
     return f"%{busca}%"
 
 
-def listar_situacoes():
-    """Situações que existem no banco, para o filtro da lista."""
-    linhas = consultar("SELECT DISTINCT situacao FROM PROJETO ORDER BY situacao")
-    return [linha["situacao"] for linha in linhas]
-
-
 def buscar_projeto(numero):
     """Devolve o projeto com tudo que está ligado a ele, ou None.
+
+    A página é pública: por isso as consultas nem trazem CPF, RGA e SIAPE.
 
     É uma consulta por seção: um único JOIN com tudo repetiria as linhas
     (3 palavras-chave x 2 alunos = 6 linhas).
     """
     projeto = consultar_um(
         """
-        SELECT p.*, s.nome AS coordenador, s.siape AS coordenador_siape,
-               u.nome AS unidade
+        SELECT p.numero_processo, p.titulo, p.data_inicio, p.data_termino,
+               p.situacao, p.area, p.local, p.relevancia_regional, p.it, p.mpf,
+               p.tipo, p.ocorrencia, p.bolsa_coordena,
+               s.nome AS coordenador, u.nome AS unidade
         FROM PROJETO p
         JOIN SERVIDOR s          ON p.SERVIDOR_siape = s.siape
         JOIN UNIDADE_ACADEMICA u ON p.UNIDADE_ACADEMICA_sigla = u.sigla
@@ -65,7 +104,7 @@ def buscar_projeto(numero):
 
     projeto["colaboradores"] = consultar(
         """
-        SELECT s.nome, s.siape, s.categoria, sp.bolsa
+        SELECT s.nome, s.categoria, sp.bolsa
         FROM SERVIDOR_has_PROJETO sp
         JOIN SERVIDOR s ON s.siape = sp.SERVIDOR_siape
         WHERE sp.PROJETO_numero_processo = %s
@@ -75,7 +114,7 @@ def buscar_projeto(numero):
     )
     projeto["alunos"] = consultar(
         """
-        SELECT a.nome, a.rga, a.cpf, ap.bolsa
+        SELECT a.nome, ap.bolsa
         FROM ALUNO_has_PROJETO ap
         JOIN ALUNO a ON a.rga = ap.ALUNO_rga
         WHERE ap.PROJETO_numero_processo = %s

@@ -14,6 +14,7 @@ servidores_bp = Blueprint("servidores", __name__)
 
 
 @servidores_bp.route("/")
+@login_obrigatorio
 def listar():
     return render_template("servidores/lista.html", servidores=listar_servidores())
 

@@ -1,44 +1,124 @@
 {% extends "base.html" %}
 
-{% block conteudo %}
-<h1 class="mb-2">Projetos da UFGD</h1>
-<p class="text-muted">Totais lidos agora do banco de dados {{ config.DB_NAME }}.</p>
+{% set cor_situacao = {
+    "Em andamento": "text-bg-success",
+    "Concluído": "text-bg-primary",
+    "Deve relatório": "text-bg-warning",
+} %}
 
-{% set cartoes = [
-    ("Projetos", totais.projetos, "projetos.listar"),
-    ("Alunos", totais.alunos, "alunos.listar"),
-    ("Servidores", totais.servidores, "servidores.listar"),
-] %}
-<div class="row g-3">
-    {% for nome, total, rota in cartoes %}
-    <div class="col-md-4">
+{% block conteudo %}
+<h1 class="mb-3">Projetos da UFGD</h1>
+
+<div class="row g-3 mb-4">
+    {% for nome, total in [("Projetos", totais.projetos), ("Alunos", totais.alunos), ("Servidores", totais.servidores)] %}
+    <div class="col-4">
         <div class="card text-center shadow-sm">
-            <div class="card-body">
-                <h2 class="h5">{{ nome }}</h2>
-                <p class="numero-total">{{ total }}</p>
-                <a class="btn btn-outline-success" href="{{ url_for(rota) }}">Ver {{ nome | lower }}</a>
+            <div class="card-body p-2">
+                <div class="numero-total">{{ total }}</div>
+                <div>{{ nome }}</div>
             </div>
         </div>
     </div>
     {% endfor %}
 </div>
 
-<div class="row g-3 mt-2">
-    <div class="col-md-6">
-        <h2 class="h5">Bolsistas</h2>
-        <ul class="list-group">
-            <li class="list-group-item d-flex justify-content-between">Alunos bolsistas <strong>{{ totais.alunos_bolsistas }}</strong></li>
-            <li class="list-group-item d-flex justify-content-between">Servidores bolsistas (coordenadores e colaboradores) <strong>{{ totais.servidores_bolsistas }}</strong></li>
-        </ul>
-    </div>
-    <div class="col-md-6">
-        <h2 class="h5">Projetos por situação</h2>
-        <div class="list-group">
-            {% for s in situacoes %}
-            <a class="list-group-item list-group-item-action d-flex justify-content-between"
-               href="{{ url_for('projetos.listar', situacao=s.situacao) }}">{{ s.situacao }} <strong>{{ s.quantidade }}</strong></a>
-            {% endfor %}
+{# Busca e filtros ficam no MESMO formulário: assim vão juntos para o endereço. #}
+<form method="get" action="{{ url_for('inicio.pagina_inicial') }}">
+    <h2 class="h5">Buscar projetos</h2>
+    <div class="row g-2">
+        <div class="col-md-3">
+            <label class="form-label" for="modo">Modo de busca</label>
+            <select class="form-select form-select-lg" id="modo" name="modo">
+                {% for valor, texto in modos %}
+                <option value="{{ valor }}" {% if modo == valor %}selected{% endif %}>{{ texto }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-9">
+            <label class="form-label" for="termo">Termo para busca</label>
+            <div class="input-group input-group-lg">
+                <input class="form-control" type="search" id="termo" name="termo" maxlength="200"
+                       placeholder="Digite o que procura" value="{{ termo }}">
+                <button class="btn btn-success" type="submit" aria-label="Buscar"><i class="bi bi-search"></i></button>
+            </div>
         </div>
     </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <button class="btn btn-outline-success rounded-pill" type="button" data-bs-toggle="collapse"
+                data-bs-target="#painel-filtros" aria-controls="painel-filtros" aria-expanded="false">
+            <i class="bi bi-sliders"></i> Filtros
+        </button>
+        {% for chip in chips %}
+        <a class="chip badge rounded-pill text-bg-light border" aria-label="Remover filtro {{ chip.texto }}"
+           href="{{ url_for('inicio.pagina_inicial', **chip.busca) }}">{{ chip.texto }} <i class="bi bi-x-lg"></i></a>
+        {% endfor %}
+        {% if busca %}
+        <a class="link-secondary" href="{{ url_for('inicio.pagina_inicial') }}">Limpar tudo</a>
+        {% endif %}
+    </div>
+
+    <div class="collapse" id="painel-filtros">
+        <div class="card mt-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong><i class="bi bi-sliders"></i> Filtros</strong>
+                <button class="btn-close" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#painel-filtros" aria-label="Fechar filtros"></button>
+            </div>
+            <div class="accordion accordion-flush">
+                {% for categoria in categorias %}
+                {% set nome, atual = categoria.nome, filtros[categoria.nome] %}
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button {% if not atual %}collapsed{% endif %}" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#filtro-{{ nome }}"
+                                aria-controls="filtro-{{ nome }}" aria-expanded="{{ 'true' if atual else 'false' }}">
+                            {{ categoria.titulo }}
+                        </button>
+                    </h3>
+                    <div class="accordion-collapse collapse {% if atual %}show{% endif %}" id="filtro-{{ nome }}">
+                        <div class="accordion-body">
+                            {% for valor, texto in [("", "Todos")] + categoria.opcoes %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="{{ nome }}" value="{{ valor }}"
+                                       id="{{ nome }}-{{ loop.index }}" {% if (atual or "") == valor %}checked{% endif %}>
+                                <label class="form-check-label" for="{{ nome }}-{{ loop.index }}">{{ texto }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="card-footer">
+                <button class="btn btn-success" type="submit">Aplicar filtros</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<p class="text-muted mt-4">
+    {{ projetos | length }} {{ "projeto encontrado" if projetos | length == 1 else "projetos encontrados" }}
+</p>
+
+{% for p in projetos %}
+<div class="card cartao-projeto shadow-sm mb-3">
+    <div class="card-body">
+        <div class="d-flex justify-content-between gap-2">
+            <small class="text-muted">{{ p.numero_processo }}</small>
+            <span class="badge align-self-start {{ cor_situacao.get(p.situacao, 'text-bg-secondary') }}">{{ p.situacao }}</span>
+        </div>
+        <h2 class="h5 my-2">
+            {# stretched-link faz o card inteiro ser clicável #}
+            <a class="stretched-link link-success text-decoration-none"
+               href="{{ url_for('projetos.detalhar', numero=p.numero_processo, **busca) }}">{{ p.titulo }}</a>
+        </h2>
+        <div><strong>Coordenador:</strong> {{ p.coordenador }}</div>
+        <div><strong>Unidade:</strong> {{ p.unidade }} - {{ p.unidade_nome }}</div>
+        <div><strong>Tipo:</strong> {{ p.tipo }}</div>
+    </div>
 </div>
+{% else %}
+<div class="alert alert-secondary">Nenhum projeto atende à busca. Tente outro termo ou remova filtros.</div>
+{% endfor %}
 {% endblock %}

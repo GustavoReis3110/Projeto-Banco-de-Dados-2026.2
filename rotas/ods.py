@@ -12,6 +12,7 @@ ods_bp = Blueprint("ods", __name__)
 
 
 @ods_bp.route("/")
+@login_obrigatorio
 def listar():
     return render_template("ods/lista.html", lista_ods=listar_ods())
 

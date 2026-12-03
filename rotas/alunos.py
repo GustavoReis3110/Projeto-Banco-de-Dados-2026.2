@@ -13,6 +13,7 @@ alunos_bp = Blueprint("alunos", __name__)
 
 
 @alunos_bp.route("/")
+@login_obrigatorio
 def listar():
     return render_template("alunos/lista.html", alunos=listar_alunos())
 
